@@ -1,0 +1,56 @@
+# miuix-skills
+
+[`miuix`](skills/miuix/SKILL.md) 帮助 AI 编程助手用 [Miuix](https://github.com/compose-miuix-ui/miuix) 开发、迁移和审查 Compose 界面，覆盖 Android Jetpack Compose、Compose Multiplatform 和 Desktop JVM。
+
+## 能力与范围
+
+- **工程接入与生成**：按平台生成 HyperOS 3 或 4 风格的设置页 Kotlin 源码、Gradle 依赖片段和可选的桌面窗口入口。
+- **组件与主题**：设置行优先用 `miuix-preference`，OS4 弹窗、面板和菜单优先用已有 Glass 组件。覆盖明暗模式、Monet 动态色、平滑圆角、背景模糊和低版本回退。
+- **布局与交互**：适配底栏、侧栏、主从双栏和系统安全区，处理搜索、导航栈、弹窗焦点、系统返回与状态恢复。
+- **排查与审查**：按项目实际依赖版本检查组件选型，定位玻璃重影、卡片细线、重复边距和状态丢失等问题。
+
+查看[完整能力清单、组件对照与 7 个 Kotlin 示例](CAPABILITIES.md)，或直接查阅[接入指南](skills/miuix/references/setup.md)和[验收清单](skills/miuix/references/verify.md)。
+
+## 安装
+
+### 通过 Skills CLI 安装
+
+在目标应用项目根目录执行：
+
+```sh
+npx skills add compose-miuix-ui/miuix-skills --skill miuix --copy
+```
+
+已有本地仓库时，将 `compose-miuix-ui/miuix-skills` 换成本地路径，例如 `/path/to/miuix-skills`。
+
+### 通过第三方 Skills 管理器安装
+
+选择「从 GitHub 导入」或「添加 Git 仓库」，按管理器支持的方式填写：
+
+| 导入方式                 | 填写内容                                                                  |
+| ------------------------ | ------------------------------------------------------------------------- |
+| 扫描整个仓库             | `https://github.com/compose-miuix-ui/miuix-skills`，扫描后选择 `miuix`    |
+| 指定仓库子目录           | 在上述仓库中选择分支 `main`，路径填 `skills/miuix`                        |
+| 直接粘贴 GitHub 目录链接 | `https://github.com/compose-miuix-ui/miuix-skills/tree/main/skills/miuix` |
+
+### 手动或离线安装
+
+从 GitHub 选择 **Code → Download ZIP** 并解压，或使用已有的本地仓库。将整个 `skills/miuix` 文件夹导入管理器，或复制到目标项目的 `.agents/skills/` 或 `.claude/skills/` 下。
+
+安装后，`miuix/` 目录中应同时包含 `SKILL.md`、`references/`、`assets/` 和 `scripts/`。如果管理器只导入了 `SKILL.md`，请改用完整目录安装，以便访问专题指南、模板和生成器。
+
+## 使用示例
+
+> 用 $miuix 把现有设置页迁移到 OS4 风格，保留偏好存储和返回逻辑。手机用底栏，宽屏换侧栏。
+
+## 生成设置页
+
+使用 Python 3.9+，按安装位置调整脚本路径：
+
+```sh
+python3 .agents/skills/miuix/scripts/starter.py --platform kmp --theme os4 --layout adaptive --window --package demo.settings --out miuix-starter
+```
+
+将新目录中的源码和终端打印的依赖片段合入已有 Compose 工程。模板基于 `0.9.5-rc06`，Android 需要[编译 SDK 37.2 或更高版本及返回事件宿主](skills/miuix/references/setup.md#android)。
+
+在本仓库运行 `python3 tests/check.py` 检查文档与生成器。桌面交互测试和 Android 构建步骤见[本地验证](CAPABILITIES.md#checks)。

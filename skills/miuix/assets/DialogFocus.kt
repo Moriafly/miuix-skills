@@ -1,0 +1,96 @@
+package demo.settings
+
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+
+// One instance per dialog, kept with the trigger outside the popup host.
+internal class DialogFocus {
+    val trigger = FocusRequester()
+    val first = FocusRequester()
+    val cancel = FocusRequester()
+    val last = FocusRequester()
+    private var active by mutableStateOf(false)
+
+    // Only the page goes behind this boundary. The root popup host stays interactive.
+    val background: Modifier
+        get() = Modifier.focusProperties {
+            onEnter = { if (active) cancelFocusChange() }
+        }.focusGroup().then(if (active) Modifier.clearAndSetSemantics { } else Modifier)
+
+    fun restore() {
+        active = false
+        trigger.requestFocus()
+    }
+
+    @Composable
+    fun Panel(
+        show: Boolean,
+        onDismiss: () -> Unit,
+        modifier: Modifier = Modifier,
+        lastEnabled: Boolean = true,
+        initial: FocusRequester = first,
+        content: @Composable ColumnScope.() -> Unit,
+    ) {
+        val manager = LocalFocusManager.current
+        LaunchedEffect(show) {
+            if (show) {
+                active = true
+                initial.requestFocus()
+            }
+        }
+        // Miuix handles Back while visible. Keep a second Back inside the exiting panel.
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = !show,
+            onBackCompleted = onDismiss,
+        )
+        Column(
+            modifier = modifier
+                .onPreviewKeyEvent { event ->
+                    if (!show) return@onPreviewKeyEvent true
+                    when (event.key) {
+                        Key.Escape -> {
+                            if (event.type == KeyEventType.KeyUp) onDismiss()
+                            true
+                        }
+                        Key.Tab -> {
+                            if (event.type == KeyEventType.KeyDown) {
+                                manager.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+                            }
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                .focusProperties {
+                    onExit = {
+                        if (active) {
+                            val target = when (requestedFocusDirection) {
+                                FocusDirection.Next -> first
+                                FocusDirection.Previous -> if (lastEnabled) last else cancel
+                                else -> null
+                            }
+                            if (target?.requestFocus() != true) cancelFocusChange()
+                        }
+                    }
+                }
+                .focusGroup()
+                .verticalScroll(rememberScrollState()),
+            content = content,
+        )
+    }
+}

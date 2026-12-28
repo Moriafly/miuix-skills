@@ -13,7 +13,7 @@ import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
-import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.NotesFill
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
@@ -34,9 +34,9 @@ fun GoBack(onBack: () -> Unit) {
 @Composable
 fun NotesTabs(selected: Int, select: (Int) -> Unit) {
     val home = remember { MiuixIcons.Symbol.HomeScreen.toImageVector() }
-    val search = remember { MiuixIcons.Symbol.Search.toImageVector(weight = 430f) }
+    val notes = remember { MiuixIcons.Symbol.NotesFill.toImageVector() }
     NavigationBar {
         NavigationBarItem(selected == 0, { select(0) }, home, "首页")
-        NavigationBarItem(selected == 1, { select(1) }, search, "搜索")
+        NavigationBarItem(selected == 1, { select(1) }, notes, "笔记")
     }
 }

@@ -72,13 +72,14 @@
 
 ## 6. 自适应布局与安全区
 
-`compact` 固定使用底栏；`adaptive` 根据安全区、可用宽度和宽高比，在底栏与侧栏之间切换。模板在宽屏使用固定顶栏，保留同一断点区间内用户手动展开或收起侧栏的选择。
+`compact` 始终使用底栏和可折叠大标题。`adaptive` 根据安全区、可用宽度和宽高比，在窄屏用底栏和可折叠大标题，在宽屏用侧栏和固定顶栏。同一断点区间内保留用户手动展开或收起侧栏的选择。
 
 [布局指南](skills/miuix/references/layout.md)把换栏、正文限宽、主从分栏作为三个独立判断。例如，平板上的设置表单可以居中限宽，文件浏览器则可以把剩余空间分给目录和详情。
 
 - 手机横屏、平板、折叠设备与桌面窗口：处理显示缺口、铰链遮挡、窗口缩放、RTL、大字体和长译文。
 - 安全区：区分系统栏、桌面标题栏、输入法和父级已消费的边距；嵌套 `Scaffold` 按遮挡关系合并边距。
-- 滚动与导航：协调折叠标题、列表滚动、Pager、侧栏动画和玻璃搜索入口，切换布局时保留页面位置。
+- [顶栏与正文](skills/miuix/references/layout.md#top-bar)：按页保留列表位置和顶栏滚动状态。详情页按 OS3、OS4 选择[返回按钮](skills/miuix/references/optional.md#back)。
+- [越界回弹](skills/miuix/references/layout.md#overscroll)：正文与顶栏同步纵向回弹。横向标签栏、搜索结果和弹窗各自处理滚动。
 
 ## 7. 设置行与分组列表
 
@@ -123,7 +124,7 @@
 ## 10. 桌面窗口与符号图标
 
 - [miuix-window](skills/miuix/references/optional.md#window)：接入 `MiuixWindow`、标题栏和拖动区域，处理最大化、全屏、系统装饰回退和原生背景材质。独立 `MiuixDialogWindow` 与父窗口共享主题，各自承载菜单、弹窗和采样源。
-- [miuix-icons-symbol](skills/miuix/references/optional.md#symbols)：按目标版本查找图标，直接绘制 `Symbol` 或转换成 `ImageVector` 接入栏位。覆盖字重、明暗主题、方向性图标的 RTL 镜像和本地化操作名称。
+- [miuix-icons-symbol](skills/miuix/references/optional.md#symbols)：底栏和侧栏的导航项优先用填充图标，其他位置优先用描边图标。按目标版本核对[同组图标的风格](skills/miuix/references/optional.md#icon-style)、字重、明暗主题、RTL 镜像和本地化操作名称。
 
 ## 11. 源码生成与独立示例
 
@@ -144,9 +145,10 @@
 | Kotlin 示例                                                           | 用途                             |
 | --------------------------------------------------------------------- | -------------------------------- |
 | [FloatingTabs.kt](skills/miuix/assets/examples/FloatingTabs.kt)       | OS3 悬浮底栏与胶囊模糊           |
-| [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt) | 惰性列表分组、首尾圆角与拼接补色 |
+| [GlassNavigation.kt](skills/miuix/assets/examples/GlassNavigation.kt) | OS4 详情返回按钮与横向回弹标签栏 |
+| [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt) | 已缩进表单分组、惰性列表拼接补色 |
 | [MergeEdges.kt](skills/miuix/assets/examples/MergeEdges.kt)           | 合并同一原点的嵌套布局边距       |
-| [NavigationIcons.kt](skills/miuix/assets/examples/NavigationIcons.kt) | 返回按钮与导航图标               |
+| [NavigationIcons.kt](skills/miuix/assets/examples/NavigationIcons.kt) | OS3 返回按钮与导航图标           |
 | [NotesHost.kt](skills/miuix/assets/examples/NotesHost.kt)             | 从列表进入详情并返回             |
 | [ScalePreference.kt](skills/miuix/assets/examples/ScalePreference.kt) | 百分比滑杆、精确输入和范围校验   |
 | [SyncPolicy.kt](skills/miuix/assets/examples/SyncPolicy.kt)           | 带说明的玻璃单选弹窗             |
@@ -161,7 +163,7 @@
 | ---------- | ----------------------------------------------------------------------------------------------- |
 | 安装与生成 | 离线安装内容比对、Markdown 链接和表格、28 组合法生成组合、15 组异常输入、已有输出保护           |
 | 编译       | OS3、OS4 分别在 Android 和 Desktop 编译；Android OS4 示例应用完成 AAR 检查、清单合并和 APK 构建 |
-| Desktop    | 两套样式共 4 项 Compose 测试；另用离屏场景检查键盘、断点、RTL、状态恢复、短窗、滑杆和单选       |
+| Desktop    | 两套样式的顶栏折叠、布局断点、分组对齐、纵向回弹、弹窗键盘操作和着色器回退；OS4 返回按钮与标签栏横向回弹 |
 | Android    | API 29、37 模拟器上的 OS4 设置页，覆盖能力回退、输入、取消、保存、连续返回、重开和下拉菜单      |
 
 实体 Android 设备、桌面原生多窗口以及 iOS、macOS Native、JS、Wasm 的实际运行仍需在目标环境验证。绘制优化以减少重复填色为目标，性能收益需单独测量。
@@ -177,7 +179,7 @@ python3 tests/prepare.py /tmp/miuix-checks
 /path/to/gradlew -p /tmp/miuix-checks :os3:desktopTest :os4:desktopTest :android:assembleDebug
 ```
 
-桌面测试检查着色器回退、偏好独立性和弹窗键盘操作。将构建出的 Android 示例应用安装到模拟器，可继续验证系统返回和低版本回退。
+桌面测试模拟触摸拖动，检查按住时的位移和松手后的复位。将生成的 Android 示例应用安装到模拟器后，按[验收清单](skills/miuix/references/verify.md)验证系统返回、触摸手势和低版本回退。
 
 ## 13. 仓库结构
 

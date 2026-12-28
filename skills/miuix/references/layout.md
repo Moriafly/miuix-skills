@@ -2,6 +2,7 @@
 
 生成器的 `compact` 始终用底栏，`adaptive` 在宽屏换成侧栏和固定顶栏。两者都处理系统安全区、表单限宽和各标签页的状态。主从双栏由应用根据内容和剩余宽度单独实现。
 
+<a id="breakpoints"></a>
 ## 何时换侧栏
 
 [共享模板](../assets/Settings.kt) 用根 `BoxWithConstraints` 测量桌面标题栏等已占空间之外的可用区域。下表的宽、高指这个区域的尺寸。全屏应用若覆盖了 `LocalDensity`，先保存平台密度，用它将 `LocalWindowInfo.current.containerSize` 从 px 换为 dp，再按实际排版宽度判断内容能否放下。
@@ -54,12 +55,56 @@
 
 下拉刷新指示器需要居中时，刷新容器负责水平避让，列表只接收垂直边距。选择底栏或列表中的一层处理 `imePadding()`。
 
+<a id="top-bar"></a>
 ## 顶栏与内容联动
 
-- **滚动**：每页创建一份 `MiuixScrollBehavior()`，供顶栏和列表的 `nestedScroll(scroll.nestedScrollConnection)` 共用。切宽时保留滚动状态，用 `expandable = !wide` 固定标题。玻璃顶栏可用列表的 `canScrollBackward` 判断正文是否已滚动。
-- **过度滚动**：自行接入 `overScrollVertical` 时设 `overscrollEffect = null`，把偏移同步到 `scroll.state.overscrollOffset`，结束时归零。
+`expandable` 决定顶栏能否展开，`scrollBehavior` 控制滚动时的折叠进度。`adaptive` 模板按[换栏条件](#breakpoints)判断 `wide`。例如，两侧安全区为零时，`700 × 900 dp` 用可折叠大标题，`700 × 780 dp` 和 `840 × 1000 dp` 用固定的紧凑标题。单页应用也可沿用这一判断。
+
+- **滚动**：普通竖屏首次进入时展开大标题。上滑先收起标题，再滚动正文。回到顶部后继续下拉，标题重新展开。内容较短时也保留可滚动的容器。
+- **宽窄切换**：每页的列表状态和 `MiuixScrollBehavior()` 都保留在宽窄布局分支外。宽屏固定标题，列表继续记录滚动位置。切回窄屏时，正文已滚动的页面保持收起，位于顶部的页面展开。
+- **顶栏参数**：[OS3](../assets/os3/SettingsShell.kt) 的 `TopAppBar` 和 [OS4](../assets/os4/SettingsShell.kt) 的 `GlassTopAppBar` 都传 `expandable = !wide` 和 `scrollBehavior = scroll`。OS4 另传 `isContentScrolled = list.canScrollBackward`，让按钮材质跟随正文的滚动状态。详情页在 `navigationIcon` 放[返回按钮](optional.md#back)。
 - **OS4 侧栏**：通过 `GlassTopAppBar.contentModifier` 移动顶栏内容，正文同步避让，模糊带保持全宽。在 `WindowInsets.getLeft/getRight` 中按布局方向将 `progress` 应用于 start 侧。
 - **折叠胶囊**：显示玻璃侧栏时用 `titleAlpha = { rail.progress }`。收起且 `collapsedWidth > 0.dp` 时给 `centerObstructionStart` 传 `collapsedStart`，否则传 `Dp.Unspecified`。检查返回键、操作按钮和搜索框。搜索区在安全顶距下额外预留 `(CollapsedTop + CollapsedHeight + 4.dp) * (1f - progress)`。
+
+<a id="overscroll"></a>
+## 纵向与横向越界回弹
+
+每个滚动区用一套回弹效果。使用 `.utils` 包的 `overScrollVertical` 或 `overScrollHorizontal` 时，给对应的滚动容器传 `overscrollEffect = null`，关闭 Compose 默认效果。
+
+[共享模板](../assets/Settings.kt)中，顶栏与列表共用 `scroll`。把 `overScrollVertical` 写在 `nestedScroll` 前面，让顶栏和列表先处理正常滚动，剩余拖动量交给回弹。下面的 `padding` 来自页面 `Scaffold`，`rows` 是设置行内容。
+
+```kotlin
+val list = rememberLazyListState()
+val scroll = MiuixScrollBehavior()
+val bar = scroll.state
+val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it } }
+
+LazyColumn(
+    state = list,
+    modifier = Modifier.fillMaxSize()
+        .overScrollVertical(onOffsetChanged = onOverscroll)
+        .nestedScroll(scroll.nestedScrollConnection)
+        .consumeWindowInsets(padding),
+    contentPadding = padding,
+    overscrollEffect = null,
+) {
+    item { SmallTitle("外观") }
+    item { Card(Modifier.padding(horizontal = 12.dp)) { rows() } }
+}
+```
+
+`onOffsetChanged` 在拖动和松手回弹期间报告当前位移（px）。每次用这个值更新 `overscrollOffset`，让玻璃顶栏跟随回弹。`contentOffset` 记录实际滚动量，`heightOffset` 控制标题高度，两者由滚动行为维护。回弹位移只在当前手势和动画期间有效。rc06 在复位、卸载或更换回调时向原回调发送 `0f`，新回调接收当前位移。
+
+| 滚动区 | 接法 |
+| --- | --- |
+| 带顶栏的表单 | `Column` 在 `nestedScroll` 后接 `.verticalScroll(rememberScrollState(), overscrollEffect = null)`，再给内容应用页面边距。 |
+| 独立表单和弹窗 | 用 `.overScrollVertical().verticalScroll(rememberScrollState(), overscrollEffect = null)`。见 [DialogFocus.kt](../assets/DialogFocus.kt)。 |
+| 独立惰性列表 | `LazyColumn` 用 `Modifier.overScrollVertical()`，`LazyRow` 用 `Modifier.overScrollHorizontal()`。两者都传 `overscrollEffect = null`。 |
+| 横向工具行 | `Row` 用 `.overScrollHorizontal().horizontalScroll(rememberScrollState(), overscrollEffect = null)`，与纵向顶栏各自处理滚动。 |
+| 内置滚动的标签栏 | rc06 的 `GlassScrollableTabRow` 已有 `horizontalScroll`。在组件的 `modifier` 上加 `overScrollHorizontal()`，用 `CompositionLocalProvider(LocalOverscrollFactory provides null)` 仅包住该组件。见 [GlassHeaderTabs](../assets/examples/GlassNavigation.kt)。 |
+| 搜索结果和底部面板 | 各自持有列表状态，按[搜索层](surfaces.md#search)或[底部面板](surfaces.md#dialogs)的接口传递偏移。 |
+
+**嵌套手势**：列表和外层 `PullToRefresh` 选一处连接顶栏。rc06 的纵向回弹会把下拉手势让给正在处理刷新的容器或可下拉关闭的面板。验收回弹时按住拖动；滚轮、键盘和发出滚轮事件的触控板用于验证普通滚动。
 
 ## 按内容决定宽度
 

@@ -27,8 +27,8 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AppSettings
 import top.yukonga.miuix.kmp.icon.symbol.Profile
-import top.yukonga.miuix.kmp.icon.symbol.Settings as SettingsSymbol
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -37,6 +37,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 private const val AdaptiveLayout = true
 
@@ -63,7 +64,7 @@ internal val modeLabels = modes.map { mode ->
 
 @Composable
 internal fun rememberTabIcons() = remember {
-    listOf(MiuixIcons.Symbol.Profile.toImageVector(), MiuixIcons.Symbol.SettingsSymbol.toImageVector())
+    listOf(MiuixIcons.Symbol.Profile.toImageVector(), MiuixIcons.Symbol.AppSettings.toImageVector())
 }
 
 @Composable
@@ -165,6 +166,8 @@ internal fun SettingsScaffold(
     val appearanceScroll = MiuixScrollBehavior()
     val list = if (tab == 0) profileList else appearanceList
     val scroll = if (tab == 0) profileScroll else appearanceScroll
+    val bar = scroll.state
+    val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it } }
     val pages = rememberSaveableStateHolder()
     Scaffold(
         containerColor = Color.Transparent,
@@ -186,8 +189,11 @@ internal fun SettingsScaffold(
                 LazyColumn(
                     state = list,
                     modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()
+                        // The bar handles regular scrolling first. The outer spring takes the remainder.
+                        .overScrollVertical(onOffsetChanged = onOverscroll)
                         .nestedScroll(scroll.nestedScrollConnection)
                         .consumeWindowInsets(padding),
+                    overscrollEffect = null,
                     contentPadding = padding,
                 ) {
                     if (tab == 1) item { SmallTitle("外观") }

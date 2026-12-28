@@ -6,10 +6,11 @@
 
 - **工程接入与生成**：按平台生成 HyperOS 3 或 4 风格的设置页 Kotlin 源码、Gradle 依赖片段和可选的桌面窗口入口。
 - **组件与主题**：设置行优先用 `miuix-preference`，OS4 弹窗、面板和菜单优先用已有 Glass 组件。覆盖明暗模式、Monet 动态色、平滑圆角、背景模糊和低版本回退。
-- **布局与交互**：适配底栏、侧栏、主从双栏和系统安全区，处理搜索、导航栈、弹窗焦点、系统返回与状态恢复。
+- **布局与滚动**：适配底栏、侧栏、主从双栏和系统安全区，处理顶栏折叠、分组标题对齐与横纵向越界回弹。
+- **导航与交互**：按位置选用填充或描边图标，处理搜索、导航栈、弹窗焦点、系统返回与状态恢复。
 - **排查与审查**：按项目实际依赖版本检查组件选型，定位玻璃重影、卡片细线、重复边距和状态丢失等问题。
 
-查看[完整能力清单、组件对照与 7 个 Kotlin 示例](CAPABILITIES.md)，或直接查阅[接入指南](skills/miuix/references/setup.md)和[验收清单](skills/miuix/references/verify.md)。
+查看[完整能力清单、组件对照与 Kotlin 示例](CAPABILITIES.md)，或直接查阅[接入指南](skills/miuix/references/setup.md)和[验收清单](skills/miuix/references/verify.md)。
 
 ## 安装
 

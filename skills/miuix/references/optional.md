@@ -53,11 +53,30 @@ rc06 的 `rememberNavController` 和 `entry` 使用 JVM 21 内联字节码。And
 
 添加 `implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:$miuixVersion")`。在上游图标浏览器或 IDE 的 `.icon.symbol` 包确认名称，导入 `MiuixIcons` 和所用的扩展属性。`MiuixIcons.Symbol.Search` 的类型是 `VariableSymbol`。
 
-[NavigationIcons.kt](../assets/examples/NavigationIcons.kt) 演示 OS3 的返回按钮和底栏。OS4 返回按钮用 `GlassIconButton`；底栏和侧栏把 `ImageVector` 传给 `GlassNavigationItem`，见 [OS4 模板](../assets/os4/SettingsShell.kt)。
-
 - `Icon` 默认跟随 `LocalContentColor`，保留原色传 `tint = Color.Unspecified`。RTL 仅镜像返回等方向性图标。独立图标按钮要有本地化操作名称；父控件已有名称或图标纯装饰时才用 `contentDescription = null`。
 - 直接绘制用 `.symbol.Symbol`，字重范围为 `150f..700f`。省略 `tint` 时优先使用图标内置色，缺少内置色时回退到黑色。暗色界面显式指定颜色。
 - 需要 `ImageVector` 时调用 `toImageVector()`，图标或字重可变时将它们作为 `remember` 的键。连续调整字重时直接用 `Symbol`。
+
+<a id="icon-style"></a>
+### 按位置选填充或描边
+
+OS3 和 OS4 都按用途选图标。例如“设置”作为底栏或侧栏的页面入口时用 `AppSettings`，作为顶栏操作时用 `Settings`。
+
+| 位置 | 优先风格 | rc06 示例 |
+| --- | --- | --- |
+| 底栏、悬浮底栏和侧栏的导航项 | 填充（fill） | 首页 `HomeScreen`、资料 `Profile`、笔记 `NotesFill`、设置 `AppSettings` |
+| 顶栏、工具栏、设置行、菜单、弹窗和底部面板的操作 | 描边（outline） | 设置 `Settings`、搜索 `Search`、手动输入 `Edit`、OS4 返回 `ChevronBackward` |
+
+- **同组图标**：先按操作含义选符号，再按实际显示尺寸比较轮廓和字重。`AppSettings` 和 `Keyboard` 都是填充图标。与 `Scan`、`Image` 并列的“手动输入”可用描边的 `Edit`。某项缺少对应变体时，优先保留原意，再为整组选择风格相近的图标。
+- **选中状态**：优先用栏组件的指示器和颜色区分选中项。需要用图形表示状态时，为同一操作配对选中和未选中的图标。
+- **宽窄切换**：[共享模板](../assets/Settings.kt)给底栏和侧栏提供同一组图标。OS3 将 `ImageVector` 传给各导航项，见 [NavigationIcons.kt](../assets/examples/NavigationIcons.kt)。OS4 用 `GlassNavigationItem`，见 [OS4 模板](../assets/os4/SettingsShell.kt)。
+
+<a id="back"></a>
+### 详情页返回按钮
+
+- **OS3**：在 `TopAppBar` 中传 `navigationIcon = { GoBack(onBack) }`。[GoBack](../assets/examples/NavigationIcons.kt) 用 `IconButton` 和 `MiuixIcons.Symbol.Back`。
+- **OS4**：在 `GlassTopAppBar` 中传 `navigationIcon = { GlassBackButton("返回", onBack) }`。[GlassBackButton](../assets/examples/GlassNavigation.kt) 用 `GlassIconButton` 继承顶栏材质和按钮直径。按上游 `GlassPage.kt` 示例，将内部的 `ChevronBackward` 设为 `28.dp`，保留整个按钮的点击范围。
+- **方向与语义**：RTL 下水平镜像返回图标一次。资源自带镜像时沿用资源行为。操作名称用本地化文本，如“返回”或“取消导入”。按钮和系统返回共用页面退出逻辑，根页按导航层级决定是否显示返回按钮。
 
 <a id="window"></a>
 ## miuix-window：桌面宿主与标题栏

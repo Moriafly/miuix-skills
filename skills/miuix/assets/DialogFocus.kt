@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 // One instance per dialog, kept with the trigger outside the popup host.
 internal class DialogFocus {
@@ -89,7 +90,8 @@ internal class DialogFocus {
                     }
                 }
                 .focusGroup()
-                .verticalScroll(rememberScrollState()),
+                .overScrollVertical()
+                .verticalScroll(rememberScrollState(), overscrollEffect = null),
             content = content,
         )
     }

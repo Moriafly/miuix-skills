@@ -2,11 +2,33 @@
 
 短组或需要整体变换的内容用一个 `Card`。多组设置先按组拆成独立的 `item`。长组需要逐行组合和测量时，再把每行注册为惰性列表项，视觉上拼成一张卡。补色仅适用于拼接段之间的接缝，整卡和有间距的独立卡片可跳过这一步。
 
+<a id="small-title"></a>
 ## SmallTitle 与边距
 
 - **标题**：把 `SmallTitle` 放在卡外、组前，使用“网络”“外观”等本地化组名。单组页面可用页名代替组名。空组连同标题和间距一起移除。行说明用 `summary`。
-- **对齐**：`SmallTitle` 默认用 `subtitle` 和 `onBackgroundVariant`，`insideMargin` 水平 `28.dp`、垂直 `8.dp`。没有前置图标时，卡片外距 `12.dp` 加行内距 `16.dp` 正好对齐标题。整列已有的缩进计入总边距。
-- **间距**：页首有标题时用标题自带的间距；直接从卡片开始时，给首段 `12.dp` 顶距。拼接段之间保持零间距。组底距只给末段，一般为 `12.dp`，紧凑组可用 `6.dp`。页尾已留足空间时末组可用 `0.dp`。
+- **对齐**：`SmallTitle` 默认用 `subtitle` 和 `onBackgroundVariant`，`insideMargin` 水平 `28.dp`、垂直 `8.dp`。标题和默认设置行的文字从同一位置开始。行内距自定义或带前置图标时，按实际排版调整。
+- **间距**：页首有标题时用标题自带的间距；直接从卡片开始时，给首段 `12.dp` 顶距。长组按行拆分时，拼接段之间保持零间距，组底距只给末段，一般为 `12.dp`，紧凑组可用 `6.dp`。页尾已留足空间时末组可用 `0.dp`。
+
+### 父容器已有缩进时
+
+从限宽后的正文起边量到文字起边，父容器的缩进计入总距离。以没有前置图标的默认设置行为例：
+
+| 布局 | 标题文字起边 | 行文字起边 |
+| --- | --- | --- |
+| [共享模板](../assets/Settings.kt)的全宽列表 | `SmallTitle` 默认缩进 `28.dp` | 卡片外距 `12.dp` + 行内距 `16.dp` |
+| 左右已留 `12.dp` 的表单 | 父级 `12.dp` + 标题内距 `16.dp` | 父级 `12.dp` + 行内距 `16.dp` |
+
+短组用 [InsetSettingsGroup](../assets/examples/GroupedSettings.kt) 把标题和整张卡片放在同一个 `Column` 内。标题传 `insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)`。外层 `spacedBy` 只分隔组，标题下缘到卡片顶边仍为 `8.dp`。
+
+```kotlin
+Column(
+    modifier = Modifier.padding(horizontal = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    InsetSettingsGroup("安全") { securityRows() }
+    InsetSettingsGroup("外观") { appearanceRows() }
+}
+```
 
 ## 每条接缝由上一段补色一次
 

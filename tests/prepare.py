@@ -118,6 +118,10 @@ def main():
         tests = module / "src/desktopTest/kotlin/demo/settings"
         tests.mkdir(parents=True)
         shutil.copy(TESTS / "SettingsTest.kt", tests)
+        shutil.copy(SKILL / "assets/examples/GroupedSettings.kt", tests)
+        if theme == "os4":
+            shutil.copy(SKILL / "assets/examples/GlassNavigation.kt", tests)
+            shutil.copy(TESTS / "GlassNavigationTest.kt", tests)
     app = root / "android"
     deps = generate(app, "android", "os4")
     (app / "build.gradle.kts").write_text(ANDROID + deps + ANDROID_EXTRAS, encoding="utf-8")

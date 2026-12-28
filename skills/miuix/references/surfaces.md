@@ -101,9 +101,10 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 - **退场**：用 `show` 控制 Dialog 和 Sheet，关闭时把 `show` 设为 `false`，保留组合直到动画结束。退场期禁用操作，回调也检查最新状态。rc06 中途重新打开会取消退场，`onDismissFinished` 仅用于动画确实结束后的清理。
 - **材质**：玻璃弹窗负责采样。内部按需使用 `GlassCard`、`GlassTextField` 和 `GlassDialogButton`，设置行继续用 Preference。`WindowDialog` 由平台宿主承载；Android 使用独立窗口，Skiko 按宿主内分层处理，见[桌面窗口](optional.md#window)。
 - **草稿**：参考 [NameEditor](../assets/Settings.kt)，在稳定的页面作用域持有 `rememberTextFieldState` 和可恢复的编辑状态。只在主动打开时从已保存值初始化，重建时保留当前输入。取消、遮罩和返回共用放弃逻辑。同步提交先结束编辑再通知调用者；异步提交先锁定操作，成功再关闭，失败保留草稿供重试。
-- **短窗口**：rc06 弹窗限高，滚动由内容实现。窗口较矮、键盘弹出或文本较长时，让正文和操作一起滚动。预览可以截断，草稿保留全文。
+- **短窗口**：rc06 弹窗限高，滚动由内容实现。[DialogFocus.Panel](../assets/DialogFocus.kt) 已处理纵向滚动和回弹。窗口较矮、键盘弹出或文本较长时，把正文和操作放在同一滚动区。预览可以截断，草稿保留全文。
 - **操作**：按钮通常等宽、间隔 `12.dp`，空间不足时纵排。玻璃按钮的取消操作用默认角色，确认用 `Primary`，破坏性操作用 `Destructive`，文字跟随内容色。
 - **底部面板**：`GlassBottomSheet` 的内容回调提供 `PaddingValues`，交给内容根或列表应用一次，以避开渐进模糊的头部。`OverlayBottomSheet` 的内容回调无参数。rc06 默认宿主已处理 IME。底部用 `WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)` 避让，居中面板保持左右对称。
+- **面板滚动**：正文接入[纵向回弹](layout.md#overscroll)。`GlassBottomSheet` 默认通过嵌套滚动跟踪正文与标题的重叠。面板内有 Pager 时，`scrollOffset` 可传当前页的像素偏移。允许下拉关闭时，保留面板的嵌套滚动与关闭手势。
 - **返回**：先收起输入法或最上层弹层，再退出详情。菜单跟随锚点，锚点消失时关闭。
 
 <a id="search"></a>
@@ -120,4 +121,5 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 
 - 组件自带返回处理和 IME 避让。`horizontalInsetsModifier` 只作用于头部，结果列表单独应用相同的水平安全区和侧栏占位。
 - 将顶部安全区传给 `topInsets`，折叠胶囊的额外避让传给 `searchTopPadding`。内容回调只收到查询字符串。结果列表的顶部 `contentPadding` 为安全顶距 + 胶囊避让 + `GlassSearchOverlayDefaults.BarHeight` + 两倍 `GlassSearchOverlayDefaults.VerticalPadding`，底部按可见栏与安全区预留。
-- `scrollOffset` 返回像素偏移，空列表返回 `0f`。查询变化时结果回顶。分别呈现初始内容、加载、无匹配、错误和结果列表。搜索框和顶栏转场共用[模糊开关](#fallback)。
+- `scrollOffset` 返回结果列表的像素偏移，空列表返回 `0f`。让玻璃效果跟随[越界回弹](layout.md#overscroll)时，用结果列表的 `onOffsetChanged` 更新 `bouncePx`。`firstVisibleItemIndex == 0` 时返回 `firstVisibleItemScrollOffset - bouncePx`；首项滚出后保持已滚动状态。这样每行经过视口顶边时，搜索栏材质都保持稳定。
+- 查询变化时结果回顶。分别呈现初始内容、加载、无匹配、错误和结果列表。搜索框和顶栏转场共用[模糊开关](#fallback)。

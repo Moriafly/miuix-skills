@@ -24,12 +24,34 @@ rc06 的 `rememberNavController` 和 `entry` 使用 JVM 21 内联字节码。And
 
 ### 从列表打开一条记录
 
-复制 [NotesHost.kt](../assets/examples/NotesHost.kt)，在主题内、已处理系统边距的内容区调用 `NotesHost()`。宿主持有返回栈，页面只接收数据和点击回调。
+复制 [NotesHost.kt](../assets/examples/NotesHost.kt)，在主题内调用 `NotesHost`，按[导航宿主的范围](#nav-corners)传入 `fullScreen`。全屏时让导航宿主铺满窗口，由页面内容处理系统边距。宿主持有返回栈，页面只接收数据和点击回调。
 
 - `entry` 是构建器成员。已有 `rememberNavBackStack<NotesRoute>(NotesRoute.ListPage)` 时，直接传给 `NavDisplay(backStack = stack)`。控制器在根页调用 `pop()` 返回 `false`；手动出栈前检查 `stack.size > 1`。
 - 显式指定路由父类型 `NotesRoute`，父类型和子类均标 `@Serializable`。仅从 `ListPage` 推断类型可能选错序列化器，直到保存详情栈时才报错。路由只存 ID 等可恢复参数。
 - 在支持状态保存的宿主中，重建后沿用恢复的栈和根页。`remember { navBackStackOf(...) }` 只跨重组保留栈；需要重建恢复时用 `rememberNavBackStack` 或 `rememberNavController`。
 - `contentKey` 默认是路由值。不同页面的键及其 `toString()` 在当前栈和仍在退场的页面间都要唯一，重建后保持稳定。例如两个模块的 `Card(3)` 会生成相同字符串，可分别用 `entry<Feed.Card>(contentKey = { "feed:${it.id}" })` 和 `"library:${it.id}"`。同一记录允许多开时，在点击时生成可序列化的实例 ID 并放进路由。
+
+<a id="nav-corners"></a>
+### 导航转场圆角
+
+按 `NavDisplay` 的实际边界选择 `NavDisplayEffects.cornerClipRadius`。这里的全屏指导航宿主铺满屏幕，状态栏和导航栏可以保持可见。rc06 默认开启 `enableCornerClip`，半径为 `0.dp`。普通滑动转场沿用 `Leading`，只在页面移动时裁剪前缘。
+
+| 导航宿主 | 半径 | 判断依据 |
+| --- | --- | --- |
+| 全屏单栏，含宽屏单栏 | `rememberNavSystemCornerRadius()` | 页面背景延伸到屏幕边缘，正文可单独限宽 |
+| 小窗、系统分屏 | `0.dp` | Activity 处于多窗口模式，转场以应用窗口为界 |
+| 双栏或多栏中的独立窗格、占位侧栏旁的内容区 | `0.dp` | 用 `clipToBounds()` 将转场限制在各自的窗格内 |
+
+**Android**：在 Activity 的 `setContent` 中读取 `LocalConfiguration.current`，让窗口配置变化触发重组，再读取 `isInMultiWindowMode`（API 24 起）。下面的 `inPane` 由布局决定，导航宿主只占一个窗格时为 `true`：
+
+```kotlin
+LocalConfiguration.current
+NotesHost(fullScreen = !isInMultiWindowMode && !inPane)
+```
+
+**KMP**：由 Android 宿主把多窗口状态传给共享界面。需要从父布局判断 `inPane` 时，在导航宿主的 `BoxWithConstraints(Modifier.fillMaxSize())` 中比较 `IntSize(constraints.maxWidth, constraints.maxHeight)` 与 `LocalWindowInfo.current.containerSize`。两者都用像素，在给正文添加边距前测量。尺寸相同表示宿主铺满应用窗口，是否全屏还取决于多窗口状态。
+
+**半径与返回栈**：`rememberNavSystemCornerRadius()` 在 Android 12 及以上优先读取屏幕左下角半径。较早版本或读不到有效半径时改查系统资源，最终回退到 `0.dp`。[NotesHost.kt](../assets/examples/NotesHost.kt) 只用半径作为 `NavDisplayEffects` 的缓存键。切换布局时保持导航宿主的组合位置，让控制器继续持有返回栈。参考上游 `AppContent.kt` 与 `AdaptiveUtils.android.kt`。
 
 <a id="tabs"></a>
 ### 动态标签与外部入口

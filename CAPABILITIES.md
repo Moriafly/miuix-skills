@@ -109,6 +109,8 @@
 
 **[导航](skills/miuix/references/optional.md#nav)**：支持沿用现有导航，或接入 `miuix-nav` 的类型安全路由、详情栈和序列化恢复。覆盖动态标签、快捷方式与深链、预测返回、内容区滑动和嵌套栈。路由保存键要区分同页多实例及仍在退场的页面。
 
+**[转场圆角](skills/miuix/references/optional.md#nav-corners)**：全屏单栏跟随屏幕圆角，小窗、分屏和多栏内的独立导航窗格用直角。切换布局时沿用原导航控制器。
+
 **[搜索](skills/miuix/references/surfaces.md#search)**：根据查询由谁持有、何时清空、焦点如何恢复来选择普通搜索或玻璃搜索。覆盖搜索转场、快速重开、键盘避让、结果回顶，以及初始、加载、无匹配、错误和结果状态。
 
 **[状态保存](skills/miuix/references/setup.md#state)**：按状态需要保留多久选择持有者。
@@ -149,7 +151,7 @@
 | [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt) | 已缩进表单分组、惰性列表拼接补色 |
 | [MergeEdges.kt](skills/miuix/assets/examples/MergeEdges.kt)           | 合并同一原点的嵌套布局边距       |
 | [NavigationIcons.kt](skills/miuix/assets/examples/NavigationIcons.kt) | OS3 返回按钮与导航图标           |
-| [NotesHost.kt](skills/miuix/assets/examples/NotesHost.kt)             | 从列表进入详情并返回             |
+| [NotesHost.kt](skills/miuix/assets/examples/NotesHost.kt)             | 详情导航、返回与转场圆角         |
 | [ScalePreference.kt](skills/miuix/assets/examples/ScalePreference.kt) | 百分比滑杆、精确输入和范围校验   |
 | [SyncPolicy.kt](skills/miuix/assets/examples/SyncPolicy.kt)           | 带说明的玻璃单选弹窗             |
 

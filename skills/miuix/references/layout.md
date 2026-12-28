@@ -121,5 +121,5 @@ val master = (available * 0.36f).coerceIn(360.dp, 400.dp)
 ```
 
 - `split` 为真时，目录宽度为 `master`，分隔线宽 `1.dp`，详情占剩余空间。仅在整窗坐标系下，给目录加回 start 安全区和侧栏占位，目录内部只处理 start，详情只处理 end。
-- 各窗格 `clipToBounds()`，窗格内导航转场 `cornerClipRadius = 0.dp`。胶囊遮到详情时补顶部空间；铰链遮挡时按两侧实际矩形布局。
+- 各窗格用 `clipToBounds()`，窗格内导航转场用 `cornerClipRadius = 0.dp`。切回全屏单窗格时恢复[屏幕圆角](optional.md#nav-corners)。胶囊遮到详情时补顶部空间；铰链遮挡时按两侧实际矩形布局。
 - 同一选中 ID 在窄屏打开详情，在宽屏驱动详情窗格。无选择时显示空态，独立详情栈仍须有根页。详情覆盖主页时，点击常驻侧栏先退回对应根页。返回先关弹层，再退详情，最后退出。见[导航与恢复](optional.md#nav)。

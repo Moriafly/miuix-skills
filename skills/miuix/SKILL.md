@@ -33,5 +33,6 @@ description: >-
 5. **分组标题**：[SmallTitle](references/groups.md#small-title) 放在卡外、组前。默认水平缩进共 `28.dp`，含父级缩进；上下各 `8.dp`。组间距加在整组之间。
 6. **越界回弹**：按滚动方向接入 [Miuix 回弹](references/layout.md#overscroll)，关闭该滚动区的 Compose 默认效果。正文与顶栏联动时，先 `overScrollVertical` 再 `nestedScroll`，把回弹位移赋给 `overscrollOffset`。
 7. **图标风格**：底栏和侧栏的导航项优先用填充图标，其他位置优先用描边图标。同组保持[风格一致](references/optional.md#icon-style)。例如“设置”在底栏用 `AppSettings`，在顶栏用 `Settings`。
+8. **[导航转场圆角](references/optional.md#nav-corners)**：全屏单窗格的 `NavDisplay` 用 `rememberNavSystemCornerRadius()` 读取屏幕圆角。小窗、分屏和多栏内的独立窗格用 `0.dp`，各窗格用 `clipToBounds()` 限制转场范围。
 
 改动代码后按[版本与验收清单](references/verify.md)编译受影响目标、操作改动路径，区分已验证行为和未覆盖的平台。

@@ -26,7 +26,7 @@ implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:$serializationV
 - **恢复**：用 `rememberNavController<NotesRoute>(NotesRoute.ListPage)` 或 `rememberNavBackStack`，显式指定路由父类型。要自动序列化多种路由，用 `sealed interface` 或 `sealed class` 定义封闭层次，父类型与具体路由均标 `@Serializable`。仅从根页推断类型，保存含详情的栈时可能失败。沿用恢复的栈及根页。只需跨重组保留时，用 `remember { navBackStackOf(...) }` 即可。
 - **页面身份**：`contentKey` 默认为路由值，须在重建前后保持稳定、在当前栈内唯一。退场清理前重新压入相同的键，会复用原条目及其状态。不同键的 `toString()` 也必须不同，仍在退场的条目也算在内。`Note.Detail(42)` 和 `Attachment.Detail(42)` 都打印为 `Detail(id=42)`，所以示例分别用 `"note:${it.id}"` 和 `"attachment:${it.id}"`。
 - **连续点击**：单实例页面只在目标尚未入栈时 `push`。需要全新实例时，将新的可序列化实例 ID 同时纳入路由和键。使用卡片展开转场时，在点击前准备好目标路由，让来源绑定和 `push` 使用同一个值。
-- **数据与状态**分开保存。路由只带 ID 等可恢复参数，重建时按 ID 重载数据。小型界面状态用 `rememberSaveable`。在 `entry` 内获取的 ViewModel 随宿主保留到该页出栈清理，覆盖页面仍保留它。退场中的 `entry` 在动画期间保持可渲染：若出栈立即清空共享数据，敏感字段照常清零，改用普通缓存对象（位于 `MutableState` 之外）保留非敏感展示快照，并在退场期间禁用交互。参见[状态保存周期](setup.md#state)。
+- **数据与状态**分开保存。路由只带 ID 等可恢复参数，重建时按 ID 重载数据。小型界面状态用 `rememberSaveable`。在 `entry` 内获取的 ViewModel 随宿主保留到该页出栈清理，覆盖页面仍保留它。退场中的 `entry` 在动画期间保持可渲染：若出栈立即清空共享数据，敏感字段照常清零，改用普通缓存对象（位于 `MutableState` 之外）保留非敏感展示快照，并在退场期间禁用交互。在回调或外层输入拦截中屏蔽退场点击，同时在退场动画期间保持按钮的视觉 `enabled` 状态稳定。参见[状态保存周期](setup.md#state)。
 
 <a id="nav-corners"></a>
 ## 转场圆角看宿主边界

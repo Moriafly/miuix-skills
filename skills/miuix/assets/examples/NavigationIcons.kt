@@ -1,5 +1,6 @@
 package demo.settings
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -22,38 +23,73 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Composable
-fun GoBack(onBack: () -> Unit) {
+fun GoBack(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val layoutDirection = LocalLayoutDirection.current
-    IconButton(onClick = onBack) {
+    IconButton(
+        onClick = onBack,
+        modifier = modifier
+    ) {
         Icon(
             painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
             contentDescription = "Back",
             modifier = Modifier.graphicsLayer {
                 scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-            },
+            }
         )
     }
 }
 
 // TopAppBar.actions already lays out the borderless buttons in a row.
 @Composable
-internal fun NotesActions(onSearch: () -> Unit, onMore: (() -> Unit)? = null) {
-    IconButton(onClick = onSearch) {
-        Icon(rememberSymbolPainter(MiuixIcons.Symbol.Search), "Search", Modifier.size(24.dp))
+internal fun RowScope.NotesActions(
+    onSearch: () -> Unit,
+    onMore: (() -> Unit)? = null
+) {
+    IconButton(
+        onClick = onSearch
+    ) {
+        Icon(
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+            contentDescription = "Search",
+            modifier = Modifier.size(24.dp)
+        )
     }
+
     if (onMore != null) {
-        IconButton(onClick = onMore) {
-            Icon(rememberSymbolPainter(MiuixIcons.Symbol.More), "More options", Modifier.size(24.dp))
+        IconButton(
+            onClick = onMore
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                contentDescription = "More options",
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
 
 @Composable
-fun NotesTabs(selected: Int, select: (Int) -> Unit) {
+fun NotesTabs(
+    selected: Int,
+    select: (Int) -> Unit
+) {
     val home = remember { MiuixIcons.Symbol.HomeScreen.toImageVector() }
     val notes = remember { MiuixIcons.Symbol.NotesFill.toImageVector() }
     NavigationBar {
-        NavigationBarItem(selected == 0, { select(0) }, home, "Home")
-        NavigationBarItem(selected == 1, { select(1) }, notes, "Notes")
+        NavigationBarItem(
+            selected = selected == 0,
+            onClick = { select(0) },
+            icon = home,
+            label = "Home"
+        )
+        NavigationBarItem(
+            selected = selected == 1,
+            onClick = { select(1) },
+            icon = notes,
+            label = "Notes"
+        )
     }
 }

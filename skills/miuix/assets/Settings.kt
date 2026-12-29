@@ -1,17 +1,44 @@
 package demo.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.MutableWindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,14 +68,14 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.utils.getRoundedCorner
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
-private const val AdaptiveLayout = true
+private const val ADAPTIVE_LAYOUT = true
 
 // Persist these values at the app boundary, not in a page or a dialog.
 data class Settings(
     val name: String = "Guest",
     val mode: ColorSchemeMode = ColorSchemeMode.System,
     val smoothCorners: Boolean = true,
-    val blurEnabled: Boolean = true,
+    val blurEnabled: Boolean = true
 )
 
 // The owner applies each edit to its latest snapshot, including after an asynchronous write.
@@ -59,39 +86,61 @@ internal val modeGroups = listOf(
     mapOf(
         ColorSchemeMode.System to "System",
         ColorSchemeMode.Light to "Light",
-        ColorSchemeMode.Dark to "Dark",
+        ColorSchemeMode.Dark to "Dark"
     ),
     mapOf(
-        ColorSchemeMode.MonetSystem to "Dynamic · System",
-        ColorSchemeMode.MonetLight to "Dynamic · Light",
-        ColorSchemeMode.MonetDark to "Dynamic · Dark",
-    ),
+        ColorSchemeMode.MonetSystem to "Dynamic (system)",
+        ColorSchemeMode.MonetLight to "Dynamic (light)",
+        ColorSchemeMode.MonetDark to "Dynamic (dark)"
+    )
 )
 
 @Composable
 internal fun rememberTabIcons() = remember {
-    listOf(MiuixIcons.Symbol.Profile.toImageVector(), MiuixIcons.Symbol.AppSettings.toImageVector())
+    listOf(
+        MiuixIcons.Symbol.Profile.toImageVector(),
+        MiuixIcons.Symbol.AppSettings.toImageVector()
+    )
 }
 
 @Composable
-fun SettingsTheme(value: Settings, content: @Composable () -> Unit) {
+fun SettingsTheme(
+    value: Settings,
+    content: @Composable () -> Unit
+) {
     val controller = remember(value.mode) { ThemeController(colorSchemeMode = value.mode) }
-    CompositionLocalProvider(LocalSquircleEnabled provides value.smoothCorners) {
-        MiuixTheme(controller = controller, content = content)
+    CompositionLocalProvider(
+        LocalSquircleEnabled provides value.smoothCorners
+    ) {
+        MiuixTheme(
+            controller = controller,
+            content = content
+        )
     }
 }
 
 @Composable
-private fun settingsInsets() = WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout)
+private fun settingsInsets() = WindowInsets.systemBars
+    .union(WindowInsets.captionBar)
+    .union(WindowInsets.displayCutout)
 
 @Composable
 fun SettingsApp(
     value: Settings,
     onChange: (SettingsUpdate) -> Unit,
     modifier: Modifier = Modifier,
-    windowInsets: WindowInsets? = null,
+    windowInsets: WindowInsets? = null
 ) {
-    SettingsTheme(value) { SettingsScreen(value, onChange, modifier, windowInsets) }
+    SettingsTheme(
+        value = value
+    ) {
+        SettingsScreen(
+            value = value,
+            onChange = onChange,
+            modifier = modifier,
+            windowInsets = windowInsets
+        )
+    }
 }
 
 @Composable
@@ -99,9 +148,14 @@ fun SettingsScreen(
     value: Settings,
     onChange: (SettingsUpdate) -> Unit,
     modifier: Modifier = Modifier,
-    windowInsets: WindowInsets? = null,
+    windowInsets: WindowInsets? = null
 ) {
-    SettingsHost(value, onChange, modifier, windowInsets)
+    SettingsHost(
+        value = value,
+        onChange = onChange,
+        modifier = modifier,
+        windowInsets = windowInsets
+    )
 }
 
 // Retain interaction state above the style boundary. Each shell owns only its visual surfaces.
@@ -118,9 +172,10 @@ internal class SettingsPage(
     val editor: NameEditor,
     val list: LazyListState,
     val scroll: ScrollBehavior,
-    val pages: SaveableStateHolder,
+    val pages: SaveableStateHolder
 ) {
-    val blur get() = value.blurEnabled && runtimeShaderSupported
+    val blurActive = value.blurEnabled && runtimeShaderSupported
+    val smoothCornersActive = value.smoothCorners && runtimeShaderSupported
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -131,9 +186,9 @@ internal fun SettingsHost(
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets? = null,
     runtimeShaderSupported: Boolean = isRuntimeShaderSupported(),
-    shell: @Composable SettingsPage.() -> Unit = { Os3Shell() },
+    shell: @Composable SettingsPage.() -> Unit = { Os3Shell() }
 ) {
-    val selected = rememberSaveable { mutableIntStateOf(1) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(1) }
     val editor = rememberNameEditor()
     val profileList = rememberLazyListState()
     val appearanceList = rememberLazyListState()
@@ -147,35 +202,52 @@ internal fun SettingsHost(
     val padding = remember(safe) { safe.exclude(consumed) }.asPaddingValues()
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxSize().onConsumedWindowInsetsChanged(onConsumed)) {
-        val usable = maxWidth - padding.calculateLeftPadding(direction) - padding.calculateRightPadding(direction)
-        val wide = AdaptiveLayout && usable >= 600.dp && (maxWidth >= 840.dp || maxHeight < maxWidth * 1.2f)
-        val profile = selected.intValue == 0
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .onConsumedWindowInsetsChanged(onConsumed)
+    ) {
+        val left = padding.calculateLeftPadding(direction)
+        val right = padding.calculateRightPadding(direction)
+        val usableWidth = maxWidth - left - right
+        val wide = ADAPTIVE_LAYOUT && usableWidth >= 600.dp &&
+            (maxWidth >= 840.dp || maxHeight < maxWidth * 1.2f)
+        val useDefaultBottomInsets = windowInsets == null && consumed.getBottom(density) == 0
+        val profile = selectedTab == 0
         SettingsPage(
             value = value,
             onChange = onChange,
             safe = safe,
-            bottomInsets = if (windowInsets == null && consumed.getBottom(density) == 0) null else safe,
+            bottomInsets = if (useDefaultBottomInsets) null else safe,
             wide = wide,
             expandRail = maxWidth >= 1200.dp,
             runtimeShaderSupported = runtimeShaderSupported,
-            tab = selected.intValue,
-            onSelect = { selected.intValue = it },
+            tab = selectedTab,
+            onSelect = { selectedTab = it },
             editor = editor,
             list = if (profile) profileList else appearanceList,
             scroll = if (profile) profileScroll else appearanceScroll,
-            pages = pages,
+            pages = pages
         ).shell()
     }
 }
 
 @Composable
 internal fun rememberBodySource(enabled: Boolean): LayerBackdrop? =
-    if (enabled) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
+    if (enabled) {
+        rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    } else {
+        null
+    }
 
 @Composable
-internal fun Modifier.bottomBarPadding(insets: WindowInsets?, floating: Boolean): Modifier {
-    if (insets == null) return this
+internal fun Modifier.bottomBarPadding(
+    insets: WindowInsets?,
+    floating: Boolean
+): Modifier {
+    if (insets == null) {
+        return this
+    }
     val radius = getRoundedCorner()
     val gap = when {
         !floating -> (radius * 0.25f).coerceAtMost(21.dp)
@@ -187,21 +259,28 @@ internal fun Modifier.bottomBarPadding(insets: WindowInsets?, floating: Boolean)
 }
 
 // Keep the draft at a stable call site, outside the popup host and its exit animation.
-internal class NameEditor(val draft: TextFieldState, visible: MutableState<Boolean>) {
+internal class NameEditor(
+    val draft: TextFieldState,
+    visible: MutableState<Boolean>
+) {
     val focus = DialogFocus()
     var editing by visible
         private set
-    val canSave: Boolean get() = editing && draft.text.isNotBlank()
+    val canSave by derivedStateOf { editing && draft.text.isNotBlank() }
 
     fun open(name: String) {
         draft.setTextAndPlaceCursorAtEnd(name)
         editing = true
     }
 
-    fun dismiss() { editing = false }
+    fun dismiss() {
+        editing = false
+    }
 
     fun save(onChange: (SettingsUpdate) -> Unit) {
-        if (!canSave) return
+        if (!canSave) {
+            return
+        }
         val name = draft.text.toString().trim()
         editing = false
         onChange { it.copy(name = name) }
@@ -212,16 +291,31 @@ internal class NameEditor(val draft: TextFieldState, visible: MutableState<Boole
 private fun rememberNameEditor(): NameEditor {
     val draft = rememberTextFieldState()
     val visible = rememberSaveable { mutableStateOf(false) }
-    return remember(draft, visible) { NameEditor(draft, visible) }
+    return remember(draft, visible) {
+        NameEditor(
+            draft = draft,
+            visible = visible
+        )
+    }
+}
+
+// System insets are consumed once. A floating rail adds layout padding for both the title and rows.
+internal fun Modifier.settingsContentPadding(
+    horizontalInsets: WindowInsets,
+    railPadding: PaddingValues?
+): Modifier {
+    val inset = windowInsetsPadding(horizontalInsets)
+    return if (railPadding == null) inset else inset.padding(railPadding)
 }
 
 @Composable
 internal fun SettingsPage.SettingsScaffold(
-    contentInsets: Modifier,
+    horizontalInsets: WindowInsets,
     backdrop: LayerBackdrop?,
     topBar: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit,
-    modePicker: @Composable () -> Unit,
+    railPadding: PaddingValues? = null,
+    modePicker: @Composable () -> Unit
 ) {
     val bar = scroll.state
     val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it } }
@@ -229,7 +323,7 @@ internal fun SettingsPage.SettingsScaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = safe.only(WindowInsetsSides.Vertical),
         topBar = topBar,
-        bottomBar = bottomBar,
+        bottomBar = bottomBar
     ) { padding ->
         // The recording already fills its background. Keep horizontal insets inside it.
         val surface = if (backdrop == null) {
@@ -238,24 +332,45 @@ internal fun SettingsPage.SettingsScaffold(
             Modifier.layerBackdrop(backdrop)
         }
         Box(
-            Modifier.fillMaxSize().then(surface).then(contentInsets),
-            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(surface)
+                .settingsContentPadding(
+                    horizontalInsets = horizontalInsets,
+                    railPadding = railPadding
+                ),
+            contentAlignment = Alignment.TopCenter
         ) {
-            pages.SaveableStateProvider(tab) {
+            pages.SaveableStateProvider(
+                key = tab
+            ) {
                 LazyColumn(
                     state = list,
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()
-                        // The bar handles regular scrolling first. The outer spring takes the remainder.
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxSize()
+                        // The bar scrolls first. The outer spring takes the remainder.
                         .overScrollVertical(onOffsetChanged = onOverscroll)
                         .nestedScroll(scroll.nestedScrollConnection)
                         .consumeWindowInsets(padding),
                     overscrollEffect = null,
-                    contentPadding = padding,
+                    contentPadding = padding
                 ) {
-                    if (tab == 1) item { SmallTitle("Appearance") }
+                    if (tab == 1) {
+                        item {
+                            SmallTitle(text = "Appearance")
+                        }
+                    }
+
                     item {
-                        val top = if (tab == 0) 12.dp else 0.dp
-                        Card(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = top, bottom = 12.dp)) {
+                        Card(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                top = if (tab == 0) 12.dp else 0.dp,
+                                end = 12.dp,
+                                bottom = 12.dp
+                            )
+                        ) {
                             SettingsRows(modePicker)
                         }
                     }
@@ -273,24 +388,26 @@ private fun SettingsPage.SettingsRows(modePicker: @Composable () -> Unit) {
             summary = value.name,
             modifier = editor.focus.triggerModifier(),
             onClick = { editor.open(value.name) },
-            holdDownState = editor.editing,
+            holdDownState = editor.editing
         )
-        return
+    } else {
+        modePicker()
+
+        val reason = if (runtimeShaderSupported) null else "Not supported on this device"
+        SwitchPreference(
+            title = "Smooth corners",
+            summary = reason,
+            enabled = runtimeShaderSupported,
+            checked = smoothCornersActive,
+            onCheckedChange = { checked -> onChange { it.copy(smoothCorners = checked) } }
+        )
+
+        SwitchPreference(
+            title = "Background blur",
+            summary = reason,
+            enabled = runtimeShaderSupported,
+            checked = blurActive,
+            onCheckedChange = { checked -> onChange { it.copy(blurEnabled = checked) } }
+        )
     }
-    modePicker()
-    val reason = if (runtimeShaderSupported) null else "Not supported on this device"
-    SwitchPreference(
-        title = "Smooth corners",
-        summary = reason,
-        enabled = runtimeShaderSupported,
-        checked = value.smoothCorners && runtimeShaderSupported,
-        onCheckedChange = { checked -> onChange { it.copy(smoothCorners = checked) } },
-    )
-    SwitchPreference(
-        title = "Background blur",
-        summary = reason,
-        enabled = runtimeShaderSupported,
-        checked = value.blurEnabled && runtimeShaderSupported,
-        onCheckedChange = { checked -> onChange { it.copy(blurEnabled = checked) } },
-    )
 }

@@ -23,10 +23,19 @@ For short groups, [InsetSettingsGroup](../assets/examples/GroupedSettings.kt) pu
 ```kotlin
 Column(
     modifier = Modifier.padding(horizontal = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-    InsetSettingsGroup("Security") { securityRows() }
-    InsetSettingsGroup("Appearance") { appearanceRows() }
+    InsetSettingsGroup(
+        title = "Security"
+    ) {
+        securityRows()
+    }
+
+    InsetSettingsGroup(
+        title = "Appearance"
+    ) {
+        appearanceRows()
+    }
 }
 ```
 

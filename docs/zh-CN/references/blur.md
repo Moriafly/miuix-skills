@@ -20,7 +20,20 @@ OS3 用 `miuix-blur` 为 `TopAppBar`、`NavigationBar` 或 `FloatingNavigationBa
 
 ## 悬浮底栏：只模糊胶囊
 
-将 [FloatingTabs.kt](../../../skills/miuix/assets/examples/FloatingTabs.kt) 放到模板同一模块、同一包。在 [OS3 模板](../../../skills/miuix/assets/os3/SettingsShell.kt) 的 `if (!wide)` 分支中，用 `FloatingTabs(bars, icons, tabs, tab, bottomInsets, onSelect)` 替换整个 `NavigationBar` 调用。`tab` 只读，`onSelect` 通知宿主切换标签。`bottomInsets` 为 `null` 时由组件处理[悬浮底距](layout.md#bottom-bar)，否则由 `FloatingTabs` 的外层容器处理。
+将 [FloatingTabs.kt](../../../skills/miuix/assets/examples/FloatingTabs.kt) 放到模板同一模块、同一包。在 [OS3 模板](../../../skills/miuix/assets/os3/SettingsShell.kt) 的 `if (!wide)` 分支中，用下面的调用替换整个 `NavigationBar`。
+
+```kotlin
+FloatingTabs(
+    source = bars,
+    icons = icons,
+    labels = tabs,
+    selected = tab,
+    bottomInsets = bottomInsets,
+    onSelect = onSelect
+)
+```
+
+`tab` 只读，`onSelect` 通知宿主切换标签。`bottomInsets` 为 `null` 时由组件处理[悬浮底距](layout.md#bottom-bar)，否则由 `FloatingTabs` 的外层容器处理。
 
 用 `rememberSquircleShape` 解析与栏体同半径的 `RoundedCornerShape`，让采样、描边和栏体一起切换平滑圆角。采样源为空时，胶囊恢复实色 `surfaceContainer`。
 

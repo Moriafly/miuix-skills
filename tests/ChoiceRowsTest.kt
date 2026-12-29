@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -15,7 +15,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -107,10 +124,33 @@ class ChoiceRowsTest {
     }
 
     @Test
+    fun replacingTheFallbackKeepsTheOpenDialogIsolated() = runComposeUiTest {
+        val page = Choices()
+        setContent { page.Screen() }
+        onNodeWithText("Page zoom").activate()
+        val field = onNode(hasSetTextAction())
+        field.performTextReplacement("102")
+
+        runOnIdle {
+            page.visible = false
+            page.fallback = FocusRequester()
+        }
+        field.assertIsFocused().assertTextContains("102")
+        onNodeWithText("Show all").assertDoesNotExist()
+        onNodeWithText("Cancel").activate()
+        onNodeWithText("Show all").assertIsFocused()
+        assertEquals(emptyList(), page.scaleWrites)
+    }
+
+    @Test
     fun removingTheSliderMidDragCommitsItsLastPreview() = runComposeUiTest {
         val page = Choices()
         setContent { page.Screen() }
-        val slider = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress), useUnmergedTree = true)
+        val slider =
+            onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress),
+                useUnmergedTree = true
+            )
         slider.performTouchInput {
             down(center)
             moveBy(Offset(center.x, 0f))
@@ -127,36 +167,51 @@ class ChoiceRowsTest {
         onNodeWithText("Page zoom").assertTextContains("110%")
     }
 
-    private fun SemanticsNodeInteraction.activate() = performSemanticsAction(SemanticsActions.OnClick)
+    private fun SemanticsNodeInteraction.activate() = performSemanticsAction(
+        SemanticsActions.OnClick
+    )
 
     private class Choices {
         var visible by mutableStateOf(true)
+        var fallback by mutableStateOf(FocusRequester())
         val scaleWrites = mutableListOf<Int>()
         val syncWrites = mutableListOf<Boolean>()
-        private var percent by mutableStateOf(95)
+        private var percent by mutableIntStateOf(95)
         private var wifiOnly by mutableStateOf(true)
 
         @Composable
-        fun Screen() {
-            val fallback = remember { FocusRequester() }
-            SettingsTheme(Settings()) {
-                Scaffold { padding ->
+        fun Screen(modifier: Modifier = Modifier) {
+            SettingsTheme(
+                value = Settings()
+            ) {
+                Scaffold(
+                    modifier = modifier
+                ) { padding ->
                     ChoiceRows(
                         percent = percent,
                         wifiOnly = wifiOnly,
                         page = null,
-                        onScaleChange = { scaleWrites.add(it); percent = it },
-                        onWifiOnlyChange = { syncWrites.add(it); wifiOnly = it },
+                        onScaleChange = {
+                            scaleWrites.add(it)
+                            percent = it
+                        },
+                        onWifiOnlyChange = {
+                            syncWrites.add(it)
+                            wifiOnly = it
+                        },
                         modifier = Modifier.padding(padding),
-                        fallback = fallback,
+                        fallback = fallback
                     ) { scale, sync ->
                         Column {
                             ArrowPreference(
                                 title = "Show all",
                                 modifier = Modifier.focusRequester(fallback),
-                                onClick = { visible = true },
+                                onClick = { visible = true }
                             )
-                            LazyColumn(Modifier.overScrollVertical(), overscrollEffect = null) {
+                            LazyColumn(
+                                modifier = Modifier.overScrollVertical(),
+                                overscrollEffect = null
+                            ) {
                                 if (visible) {
                                     item { scale() }
                                     item { sync() }

@@ -58,7 +58,7 @@ def main():
         if src.name == "Settings.kt" and args.theme == "os4":
             text = text.replace("Os3Shell()", "Os4Shell()", 1)
         if args.layout == "compact":
-            text = text.replace("const val AdaptiveLayout = true", "const val AdaptiveLayout = false", 1)
+            text = text.replace("const val ADAPTIVE_LAYOUT = true", "const val ADAPTIVE_LAYOUT = false", 1)
         dest.write_text(text, encoding="utf-8")
 
     suffix = {"android": "-android", "jvm": "-desktop", "kmp": ""}[args.platform]
@@ -87,12 +87,16 @@ def main():
         print("    }")
         print("}")
     print(f"// Generated sources: {args.out / 'src'}")
-    print(f"// Existing Compose host: {args.package}.SettingsApp(value, onChange = {{ edit -> value = edit(value) }})")
+    print("// Existing Compose host:")
+    print(f"// {args.package}.SettingsApp(")
+    print("//     value = value,")
+    print("//     onChange = { edit -> value = edit(value) }")
+    print("// )")
     if args.window:
         print(f"// Standalone Desktop entry: {args.package}.SettingsWindowKt (requires Compose Desktop runtime)")
     if args.platform != "jvm":
         print("// Android: compileSdk 37.2 or later. Use a NavigationEventDispatcherOwner, e.g. activity-compose 1.13.1.")
-        print("// Android minSdk 24–32: see references/setup.md for the Blur manifest override and shader fallback.")
+        print("// Android minSdk 24-32: see references/setup.md for the Blur manifest override and shader fallback.")
 
 
 if __name__ == "__main__":

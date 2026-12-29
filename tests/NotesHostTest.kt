@@ -5,7 +5,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,20 +22,37 @@ import kotlin.test.assertTrue
 class NotesHostTest {
     @Test
     fun sameNumberedAttachmentReturnsToExpandedNote() = runComposeUiTest {
-        setContent { SettingsTheme(Settings()) { NotesHost(fullScreen = false) } }
+        setContent {
+            SettingsTheme(
+                value = Settings()
+            ) {
+                NotesHost(
+                    fullScreen = false
+                )
+            }
+        }
         onNodeWithText("Open note 42").performClick()
         onNodeWithText("Show attachments").performClick()
         onNodeWithText("Open attachment 42").performClick()
-        onNodeWithText("Attachment 42 · Back to note").performClick().assertDoesNotExist()
+        onNodeWithText("Back to note from attachment 42").performClick().assertDoesNotExist()
         onNodeWithText("Open attachment 42").assertIsDisplayed()
-        onNodeWithText("Note 42 · Back to list").performClick()
+        onNodeWithText("Back to list from note 42").performClick()
         onNodeWithText("Open note 42").assertIsDisplayed()
     }
 
     @Test
     fun tabsKeepSeparateHistoryAndExpansionForTheSameNote() = runComposeUiTest {
         var tab by mutableStateOf(NotesTab.All)
-        setContent { SettingsTheme(Settings()) { NotesHost(fullScreen = false, tab = tab) } }
+        setContent {
+            SettingsTheme(
+                value = Settings()
+            ) {
+                NotesHost(
+                    fullScreen = false,
+                    tab = tab
+                )
+            }
+        }
         onNodeWithText("Open note 42").performClick()
         onNodeWithText("Show attachments").performClick()
         runOnIdle { tab = NotesTab.Favorites }
@@ -36,7 +60,7 @@ class NotesHostTest {
         onNodeWithText("Show attachments").assertIsDisplayed()
         runOnIdle { tab = NotesTab.All }
         onNodeWithText("Open attachment 42").assertIsDisplayed()
-        onNodeWithText("Note 42 · Back to list").performClick()
+        onNodeWithText("Back to list from note 42").performClick()
         runOnIdle { tab = NotesTab.Favorites }
         onNodeWithText("Show attachments").assertIsDisplayed()
         runOnIdle { tab = NotesTab.All }
@@ -45,34 +69,55 @@ class NotesHostTest {
 
     @Test
     fun outgoingPageCannotPopItsParentOrOpenAnOrphanAttachment() = runComposeUiTest {
-        setContent { SettingsTheme(Settings()) { NotesHost(fullScreen = false) } }
+        setContent {
+            SettingsTheme(
+                value = Settings()
+            ) {
+                NotesHost(
+                    fullScreen = false
+                )
+            }
+        }
         onNodeWithText("Open note 42").performClick()
         onNodeWithText("Show attachments").performClick()
         onNodeWithText("Open attachment 42").performClick()
-        onNodeWithText("Attachment 42 · Back to note").performSemanticsAction(SemanticsActions.OnClick) { back ->
+        onNodeWithText(
+            "Back to note from attachment 42"
+        ).performSemanticsAction(SemanticsActions.OnClick) { back ->
             assertTrue(back())
             assertTrue(back())
         }
         onNodeWithText("Open attachment 42").assertIsDisplayed()
 
         mainClock.autoAdvance = false
-        onNodeWithText("Note 42 · Back to list").performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithText("Back to list from note 42")
+            .performSemanticsAction(SemanticsActions.OnClick)
         mainClock.advanceTimeBy(48)
         onNodeWithText("Open attachment 42").performSemanticsAction(SemanticsActions.OnClick)
         mainClock.autoAdvance = true
-        onNodeWithText("Attachment 42 · Back to note").assertDoesNotExist()
+        onNodeWithText("Back to note from attachment 42").assertDoesNotExist()
         onNodeWithText("Open note 42").assertIsDisplayed()
     }
 
     @Test
     fun switchingTabsDuringExitDoesNotReviveThePoppedNote() = runComposeUiTest {
         var tab by mutableStateOf(NotesTab.All)
-        setContent { SettingsTheme(Settings()) { NotesHost(fullScreen = false, tab = tab) } }
+        setContent {
+            SettingsTheme(
+                value = Settings()
+            ) {
+                NotesHost(
+                    fullScreen = false,
+                    tab = tab
+                )
+            }
+        }
         onNodeWithText("Open note 42").performClick()
         onNodeWithText("Show attachments").performClick()
         onNodeWithText("Open attachment 42").assertIsDisplayed()
         mainClock.autoAdvance = false
-        onNodeWithText("Note 42 · Back to list").performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithText("Back to list from note 42")
+            .performSemanticsAction(SemanticsActions.OnClick)
         mainClock.advanceTimeBy(48)
         onNodeWithText("Open attachment 42").assertExists()
         runOnIdle { tab = NotesTab.Favorites }
@@ -86,9 +131,17 @@ class NotesHostTest {
 
     @Test
     fun shortSwipeSpringsBackThenLongSwipeReturnsToList() = runComposeUiTest {
-        setContent { SettingsTheme(Settings()) { NotesHost(fullScreen = false) } }
+        setContent {
+            SettingsTheme(
+                value = Settings()
+            ) {
+                NotesHost(
+                    fullScreen = false
+                )
+            }
+        }
         onNodeWithText("Open note 42").performClick()
-        val detail = onNodeWithText("Note 42 · Back to list")
+        val detail = onNodeWithText("Back to list from note 42")
         val start = detail.getUnclippedBoundsInRoot()
         onRoot().performTouchInput {
             down(Offset(width * 0.05f, centerY))

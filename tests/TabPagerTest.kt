@@ -8,12 +8,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
@@ -32,14 +47,35 @@ class TabPagerTest {
 
     private fun ComposeUiTest.showTabs() {
         setContent {
-            TabPager(pager, Modifier.size(360.dp, 480.dp).testTag("tabs"), mode, swipeEnabled) { page ->
-                val observe = remember(page) { { offset: Float -> if (page == 0) rebound = offset } }
+            TabPager(
+                state = pager,
+                modifier = Modifier
+                    .size(width = 360.dp, height = 480.dp)
+                    .testTag("tabs"),
+                mode = mode,
+                swipeEnabled = swipeEnabled
+            ) { page ->
+                val observe = remember(page) {
+                    { offset: Float ->
+                        if (page == 0) {
+                            rebound = offset
+                        }
+                    }
+                }
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().overScrollVertical(onOffsetChanged = observe),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .overScrollVertical(onOffsetChanged = observe),
                     state = lists[page],
-                    overscrollEffect = null,
+                    overscrollEffect = null
                 ) {
-                    items(60) { Box(Modifier.fillMaxWidth().height(56.dp)) }
+                    items(60) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                        )
+                    }
                 }
             }
         }
@@ -56,13 +92,17 @@ class TabPagerTest {
         var crossAxis by mutableStateOf(true)
         var canNavigate by mutableStateOf(true)
         setContent {
-            SettingsTheme(Settings()) {
+            SettingsTheme(
+                value = Settings()
+            ) {
                 TabPagerHost(
                     inbox = listOf("New message"),
                     archive = listOf("Saved message"),
-                    modifier = Modifier.size(360.dp, 480.dp).testTag("mail"),
+                    modifier = Modifier
+                        .size(width = 360.dp, height = 480.dp)
+                        .testTag("mail"),
                     crossAxisEnabled = crossAxis,
-                    navigationEnabled = canNavigate,
+                    navigationEnabled = canNavigate
                 )
             }
         }
@@ -92,10 +132,15 @@ class TabPagerTest {
         showTabs()
         val tabs = onNodeWithTag("tabs")
         mainClock.autoAdvance = false
-        tabs.performTouchInput { swipe(Offset(width * .9f, centerY), Offset(width * .25f, centerY), 200) }
+        tabs.performTouchInput {
+            swipe(Offset(width * .9f, centerY), Offset(width * .25f, centerY), 200)
+        }
         mainClock.advanceTimeBy(32)
         waitForIdle()
-        assertTrue(pager.isScrollInProgress && pager.currentPage == 1 && pager.currentPageOffsetFraction < 0f)
+        assertTrue(
+            pager.isScrollInProgress && pager.currentPage == 1 &&
+                pager.currentPageOffsetFraction < 0f
+        )
         tabs.performTouchInput {
             down(Offset(width * .8f, height * .75f))
             repeat(4) { moveBy(Offset(0f, -height * .08f), delayMillis = 16) }
@@ -145,7 +190,9 @@ class TabPagerTest {
             runOnIdle { mode = choice }
             waitForIdle()
             mainClock.autoAdvance = false
-            tabs.performTouchInput { swipe(Offset(width * .85f, centerY), Offset(width * .6f, centerY), 240) }
+            tabs.performTouchInput {
+                swipe(Offset(width * .85f, centerY), Offset(width * .6f, centerY), 240)
+            }
             mainClock.advanceTimeBy(32)
             runOnIdle {
                 assertTrue(pager.isScrollInProgress && pager.currentPageOffsetFraction > 0f)

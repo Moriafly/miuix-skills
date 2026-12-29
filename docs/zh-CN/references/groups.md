@@ -25,10 +25,19 @@
 ```kotlin
 Column(
     modifier = Modifier.padding(horizontal = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-    InsetSettingsGroup("Security") { securityRows() }
-    InsetSettingsGroup("Appearance") { appearanceRows() }
+    InsetSettingsGroup(
+        title = "Security"
+    ) {
+        securityRows()
+    }
+
+    InsetSettingsGroup(
+        title = "Appearance"
+    ) {
+        appearanceRows()
+    }
 }
 ```
 

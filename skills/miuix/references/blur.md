@@ -18,7 +18,20 @@ Fill the pane and record the background before applying horizontal insets and an
 
 ## Floating bottom bars: blur only the capsule
 
-Place [FloatingTabs.kt](../assets/examples/FloatingTabs.kt) in the same module and package as the starter. In the `if (!wide)` branch of the [OS3 starter](../assets/os3/SettingsShell.kt), replace the entire `NavigationBar` call with `FloatingTabs(bars, icons, tabs, tab, bottomInsets, onSelect)`. `tab` is read-only. `onSelect` tells the host to switch tabs. When `bottomInsets` is `null`, the component handles the [bottom spacing](layout.md#bottom-bar). Otherwise, the outer container of `FloatingTabs` handles it.
+Place [FloatingTabs.kt](../assets/examples/FloatingTabs.kt) in the same module and package as the starter. In the `if (!wide)` branch of the [OS3 starter](../assets/os3/SettingsShell.kt), replace the entire `NavigationBar` call with this example.
+
+```kotlin
+FloatingTabs(
+    source = bars,
+    icons = icons,
+    labels = tabs,
+    selected = tab,
+    bottomInsets = bottomInsets,
+    onSelect = onSelect
+)
+```
+
+`tab` is read-only. `onSelect` tells the host to switch tabs. When `bottomInsets` is `null`, the component handles the [bottom spacing](layout.md#bottom-bar). Otherwise, the outer container of `FloatingTabs` handles it.
 
 Use `rememberSquircleShape` to resolve a `RoundedCornerShape` with the same radius as the bar. This keeps the sampling area, outline and bar in sync when smooth corners change. When the backdrop is null, the capsule returns to a solid `surfaceContainer` fill.
 

@@ -1,8 +1,16 @@
 package demo.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -14,16 +22,27 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.*
+import top.yukonga.miuix.kmp.window.LocalMiuixWindowInfo
+import top.yukonga.miuix.kmp.window.MiuixCaptionBar
+import top.yukonga.miuix.kmp.window.MiuixWindow
+import top.yukonga.miuix.kmp.window.MiuixWindowProperties
+import top.yukonga.miuix.kmp.window.WindowDraggableArea
 import top.yukonga.miuix.kmp.window.platform.linux.LinuxWindowBackend
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() = application {
-    val state = rememberWindowState(size = DpSize(980.dp, 720.dp))
+    val state = rememberWindowState(
+        size = DpSize(
+            width = 980.dp,
+            height = 720.dp
+        )
+    )
     var value by remember { mutableStateOf(Settings()) }
     val systemCaption = System.getProperty("os.name").startsWith("Linux") &&
         LinuxWindowBackend.current == LinuxWindowBackend.FallbackSystem
-    SettingsTheme(value) {
+    SettingsTheme(
+        value = value
+    ) {
         val surface = MiuixTheme.colorScheme.surface
         val dark = surface.luminance() < 0.5f
         MiuixWindow(
@@ -31,22 +50,46 @@ fun main() = application {
             state = state,
             title = "Settings",
             properties = MiuixWindowProperties.default(
-                minSize = DpSize(320.dp, 400.dp),
+                minSize = DpSize(
+                    width = 320.dp,
+                    height = 400.dp
+                ),
                 captionButtonIsDarkTheme = dark,
-                backgroundIsDarkTheme = dark,
-            ),
+                backgroundIsDarkTheme = dark
+            )
         ) {
             val height = LocalMiuixWindowInfo.current.captionBarHeight
-            Column(Modifier.fillMaxSize()) {
-                if (!systemCaption && state.placement != WindowPlacement.Fullscreen && height > 0.dp) {
-                    Box(Modifier.fillMaxWidth().height(height).background(surface)) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (!systemCaption && state.placement != WindowPlacement.Fullscreen &&
+                    height > 0.dp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(height)
+                            .background(surface)
+                    ) {
                         WindowDraggableArea()
                         MiuixCaptionBar {
-                            Text("Settings", Modifier.align(Alignment.CenterStart).padding(start = 12.dp))
+                            Text(
+                                text = "Settings",
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = 12.dp)
+                            )
                         }
                     }
                 }
-                SettingsScreen(value, { edit -> value = edit(value) }, Modifier.weight(1f).fillMaxWidth())
+
+                SettingsScreen(
+                    value = value,
+                    onChange = { edit -> value = edit(value) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
             }
         }
     }

@@ -110,15 +110,25 @@ val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it 
 
 LazyColumn(
     state = list,
-    modifier = Modifier.fillMaxSize()
+    modifier = Modifier
+        .fillMaxSize()
         .overScrollVertical(onOffsetChanged = onOverscroll)
         .nestedScroll(scroll.nestedScrollConnection)
         .consumeWindowInsets(padding),
     contentPadding = padding,
-    overscrollEffect = null,
+    overscrollEffect = null
 ) {
-    item { SmallTitle("Appearance") }
-    item { Card(Modifier.padding(horizontal = 12.dp)) { rows() } }
+    item {
+        SmallTitle(text = "Appearance")
+    }
+
+    item {
+        Card(
+            modifier = Modifier.padding(horizontal = 12.dp)
+        ) {
+            rows()
+        }
+    }
 }
 ```
 

@@ -7,7 +7,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -22,9 +38,19 @@ class DualStyleTest {
         var value by mutableStateOf(Settings(blurEnabled = false))
         val names = mutableListOf<String>()
         setContent {
-            DualStyle(value, { edit -> value = edit(value); names.add(value.name) }, style, Modifier.size(390.dp, 720.dp))
+            DualStyle(
+                value = value,
+                onChange = { edit ->
+                    value = edit(value)
+                    names.add(value.name)
+                },
+                style = style,
+                modifier = Modifier.size(width = 390.dp, height = 720.dp)
+            )
         }
-        onNode(hasText("Profile") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        onNode(
+            hasText("Profile") and hasClickAction()
+        ).performSemanticsAction(SemanticsActions.OnClick)
         val row = onNode(hasText("Display name") and hasClickAction())
         row.performClick()
         val field = onNode(hasSetTextAction())
@@ -52,12 +78,23 @@ class DualStyleTest {
         var style by mutableStateOf(SettingsStyle.OS4)
         var value by mutableStateOf(Settings(blurEnabled = false))
         setContent {
-            DualStyle(value, { edit -> value = edit(value) }, style, Modifier.size(390.dp, 720.dp), WindowInsets(0))
+            DualStyle(
+                value = value,
+                onChange = { edit -> value = edit(value) },
+                style = style,
+                modifier = Modifier.size(width = 390.dp, height = 720.dp),
+                windowInsets = WindowInsets(0)
+            )
         }
         onNodeWithText("Smooth corners").performSemanticsAction(SemanticsActions.OnClick)
         val heading = onNodeWithText("Appearance")
         val expanded = heading.getUnclippedBoundsInRoot().top
-        onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY, endY = centerY - 160f) }
+        onNode(hasScrollToIndexAction()).performTouchInput {
+            swipeUp(
+                startY = centerY,
+                endY = centerY - 160f
+            )
+        }
         val collapsed = heading.getUnclippedBoundsInRoot().top
         assertTrue(collapsed < expanded)
         runOnIdle { style = SettingsStyle.OS3 }

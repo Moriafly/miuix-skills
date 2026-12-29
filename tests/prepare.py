@@ -104,7 +104,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.*
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -116,13 +120,19 @@ class MainActivity : ComponentActivity() {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         setContent {
             var value by remember { mutableStateOf(Settings()) }
-            SettingsTheme(value) {
+            SettingsTheme(
+                value = value
+            ) {
                 val light = MiuixTheme.colorScheme.surface.luminance() >= 0.5f
                 SideEffect {
                     bars.isAppearanceLightStatusBars = light
                     bars.isAppearanceLightNavigationBars = light
                 }
-                SettingsScreen(value, { edit -> value = edit(value) })
+
+                SettingsScreen(
+                    value = value,
+                    onChange = { edit -> value = edit(value) }
+                )
             }
         }
     }

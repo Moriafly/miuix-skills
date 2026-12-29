@@ -40,17 +40,24 @@ python3 .agents/skills/miuix/scripts/starter.py --platform android --theme os3 -
 - **单模块**：合入已有 Compose 模块。KMP 片段放在目标声明之后，窗口依赖只放在对应 JVM 源集。
 - **多模块**：共享模块接收 `commonMain` 源码和依赖。`Settings.mode` 公开 `ColorSchemeMode`，用 `api` 导出 `miuix-ui`。桌面启动模块依赖共享模块，接收 [SettingsWindow.kt](../../../skills/miuix/assets/desktop/SettingsWindow.kt)、[窗口依赖](optional.md#window)和 Desktop 运行时。纯 JVM 启动模块用 `src/main/kotlin` 和 `miuix-window-desktop`。仅供模块内部使用的依赖用 `implementation`。
 
-**手动接入**：把 [Settings.kt](../../../skills/miuix/assets/Settings.kt)、[DialogFocus.kt](../../../skills/miuix/assets/DialogFocus.kt) 和一份样式实现（[OS3](../../../skills/miuix/assets/os3/SettingsShell.kt) 或 [OS4](../../../skills/miuix/assets/os4/SettingsShell.kt)）放到同一模块、同一包。选 OS4 时把 `SettingsHost` 的默认调用从 `Os3Shell()` 改为 `Os4Shell()`；固定底栏时把 `AdaptiveLayout` 设为 `false`。生成器已按参数完成这两步。需要[运行时切换](surfaces.md#dual-style)时再接入两套样式。
+**手动接入**：把 [Settings.kt](../../../skills/miuix/assets/Settings.kt)、[DialogFocus.kt](../../../skills/miuix/assets/DialogFocus.kt) 和一份样式实现（[OS3](../../../skills/miuix/assets/os3/SettingsShell.kt) 或 [OS4](../../../skills/miuix/assets/os4/SettingsShell.kt)）放到同一模块、同一包。选 OS4 时把 `SettingsHost` 的默认调用从 `Os3Shell()` 改为 `Os4Shell()`；固定底栏时把 `ADAPTIVE_LAYOUT` 设为 `false`。生成器已按参数完成这两步。需要[运行时切换](surfaces.md#dual-style)时再接入两套样式。
 
 在 Android `setContent` 或已有 Compose 宿主内调用 `SettingsApp`。下面是放在同包中的内存演示，便于先确认能运行：
 
 ```kotlin
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 @Composable
 fun SettingsDemo() {
     var value by remember { mutableStateOf(Settings()) }
-    SettingsApp(value, onChange = { update -> value = update(value) })
+    SettingsApp(
+        value = value,
+        onChange = { update -> value = update(value) }
+    )
 }
 ```
 
@@ -91,7 +98,9 @@ compileSdk {
 **系统栏图标**：应用能独立切换明暗时，由窗口宿主按系统栏背后的实际底色更新图标。以页面 `surface` 铺底为例，在 `SettingsTheme` 内、`SettingsScreen` 外设置：
 
 ```kotlin
-val bars = remember { WindowCompat.getInsetsController(window, window.decorView) }
+val bars = remember(window) {
+    WindowCompat.getInsetsController(window, window.decorView)
+}
 val light = MiuixTheme.colorScheme.surface.luminance() >= 0.5f
 SideEffect {
     bars.isAppearanceLightStatusBars = light

@@ -38,17 +38,24 @@ The script writes the source files under `src/` in the new directory and prints 
 - **Single module:** Merge the files and dependencies into the existing Compose module. For KMP, put the snippet after the target declarations and the window dependency only in the matching JVM source set.
 - **Multiple modules:** Put the `commonMain` sources and dependencies in the shared module. `Settings.mode` exposes `ColorSchemeMode`, so export `miuix-ui` with `api`. The desktop launcher module depends on the shared module and contains [SettingsWindow.kt](../assets/desktop/SettingsWindow.kt), the [window dependency](optional.md#window) and the Desktop runtime. For a JVM-only launcher module, use `src/main/kotlin` and `miuix-window-desktop`. Use `implementation` for dependencies internal to a module.
 
-**Manual integration:** Put [Settings.kt](../assets/Settings.kt), [DialogFocus.kt](../assets/DialogFocus.kt) and one style implementation ([OS3](../assets/os3/SettingsShell.kt) or [OS4](../assets/os4/SettingsShell.kt)) in the same module and package. For OS4, change the default call in `SettingsHost` from `Os3Shell()` to `Os4Shell()`. For a fixed bottom bar, set `AdaptiveLayout` to `false`. The generator applies both choices from your arguments. Include both styles only if you need to [switch at runtime](surfaces.md#dual-style).
+**Manual integration:** Put [Settings.kt](../assets/Settings.kt), [DialogFocus.kt](../assets/DialogFocus.kt) and one style implementation ([OS3](../assets/os3/SettingsShell.kt) or [OS4](../assets/os4/SettingsShell.kt)) in the same module and package. For OS4, change the default call in `SettingsHost` from `Os3Shell()` to `Os4Shell()`. For a fixed bottom bar, set `ADAPTIVE_LAYOUT` to `false`. The generator applies both choices from your arguments. Include both styles only if you need to [switch at runtime](surfaces.md#dual-style).
 
 Call `SettingsApp` inside Android's `setContent` or an existing Compose host. To try it with in-memory state, put this example in the same package:
 
 ```kotlin
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 @Composable
 fun SettingsDemo() {
     var value by remember { mutableStateOf(Settings()) }
-    SettingsApp(value, onChange = { update -> value = update(value) })
+    SettingsApp(
+        value = value,
+        onChange = { update -> value = update(value) }
+    )
 }
 ```
 
@@ -89,7 +96,9 @@ Set `targetSdk` according to the app's release plan. `minSdk` determines which A
 **System bar icons:** If the app can switch between light and dark modes independently of the system, have the window host update the icons based on the actual color behind the bars. For example, if `surface` fills the page, put this inside `SettingsTheme` but outside `SettingsScreen`:
 
 ```kotlin
-val bars = remember { WindowCompat.getInsetsController(window, window.decorView) }
+val bars = remember(window) {
+    WindowCompat.getInsetsController(window, window.decorView)
+}
 val light = MiuixTheme.colorScheme.surface.luminance() >= 0.5f
 SideEffect {
     bars.isAppearanceLightStatusBars = light

@@ -38,13 +38,33 @@ The page supplies the current `percent` and `wifiOnly` values and updates them t
 
 ```kotlin
 val fallback = remember { FocusRequester() }
-ChoiceRows(percent, wifiOnly, page, onScaleChange, onWifiOnlyChange, fallback = fallback) { scale, sync ->
+ChoiceRows(
+    percent = percent,
+    wifiOnly = wifiOnly,
+    page = page,
+    onScaleChange = onScaleChange,
+    onWifiOnlyChange = onWifiOnlyChange,
+    fallback = fallback
+) { scale, sync ->
     Column {
-        ArrowPreference("Show all", modifier = Modifier.focusRequester(fallback), onClick = onShowAll)
-        LazyColumn(Modifier.overScrollVertical(), overscrollEffect = null) {
+        ArrowPreference(
+            title = "Show all",
+            modifier = Modifier.focusRequester(fallback),
+            onClick = onShowAll
+        )
+
+        LazyColumn(
+            modifier = Modifier.overScrollVertical(),
+            overscrollEffect = null
+        ) {
             if (visible) {
-                item(key = "scale") { scale() }
-                item(key = "sync") { sync() }
+                item(key = "scale") {
+                    scale()
+                }
+
+                item(key = "sync") {
+                    sync()
+                }
             }
         }
     }

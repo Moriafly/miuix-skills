@@ -42,62 +42,89 @@ internal fun GlassSelectionBars(
     selecting: Boolean,
     onAction: (Int) -> Unit,
     backdrop: Backdrop?,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
-    Box(modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.BottomCenter
+    ) {
         GlassNavigationBar(
             items = destinations,
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             backdrop = backdrop,
             visible = !selecting,
-            capsuleMaxWidth = GlassNavigationBarDefaults.maxWidth(destinations.size),
+            capsuleMaxWidth = GlassNavigationBarDefaults.maxWidth(destinations.size)
         )
+
         GlassActionBar(
             items = actions,
             onAction = onAction,
             backdrop = backdrop,
             visible = selecting,
-            enterDelayMillis = 100L,
+            enterDelayMillis = 100L
         )
     }
 }
 
 // GlassTopAppBar.navigationIcon supplies the glass material and button diameter.
 @Composable
-internal fun GlassBackButton(label: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GlassBackButton(
+    label: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val direction = LocalLayoutDirection.current
-    GlassIconButton(onClick = onBack, modifier = modifier) {
+    GlassIconButton(
+        onClick = onBack,
+        modifier = modifier
+    ) {
         Symbol(
             symbol = MiuixIcons.Symbol.ChevronBackward,
             contentDescription = label,
-            modifier = Modifier.size(28.dp).graphicsLayer {
-                scaleX = if (direction == LayoutDirection.Rtl) -1f else 1f
-            },
-            tint = MiuixTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .size(28.dp)
+                .graphicsLayer {
+                    scaleX = if (direction == LayoutDirection.Rtl) -1f else 1f
+                },
+            tint = MiuixTheme.colorScheme.onSurface
         )
     }
 }
 
 // Separate neighboring glass surfaces without adding space at either end.
 @Composable
-internal fun GlassNotesActions(onSearch: () -> Unit, onMore: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlassIconButton(onClick = onSearch) {
+internal fun GlassNotesActions(
+    onSearch: () -> Unit,
+    onMore: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        GlassIconButton(
+            onClick = onSearch
+        ) {
             Symbol(
                 symbol = MiuixIcons.Symbol.Search,
                 contentDescription = "Search",
                 modifier = Modifier.size(28.dp),
-                tint = MiuixTheme.colorScheme.onSurface,
+                tint = MiuixTheme.colorScheme.onSurface
             )
         }
+
         if (onMore != null) {
-            GlassIconButton(onClick = onMore) {
+            GlassIconButton(
+                onClick = onMore
+            ) {
                 Symbol(
                     symbol = MiuixIcons.Symbol.More,
                     contentDescription = "More options",
                     modifier = Modifier.size(28.dp),
-                    tint = MiuixTheme.colorScheme.onSurface,
+                    tint = MiuixTheme.colorScheme.onSurface
                 )
             }
         }
@@ -111,16 +138,20 @@ internal fun GlassHeaderTabs(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     backdrop: LayerBackdrop?,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
-    CompositionLocalProvider(LocalOverscrollFactory provides null) {
+    CompositionLocalProvider(
+        LocalOverscrollFactory provides null
+    ) {
         GlassScrollableTabRow(
             tabs = tabs,
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             backdrop = backdrop,
-            modifier = modifier.fillMaxWidth().overScrollHorizontal(),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .overScrollHorizontal(),
+            contentPadding = PaddingValues(horizontal = 16.dp)
         )
     }
 }

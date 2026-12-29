@@ -1,6 +1,12 @@
 package demo.settings
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,9 +18,41 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertAll
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -28,9 +66,15 @@ class SettingsTest {
     fun headerCollapsesOnScrollAndPinsOnlyAcrossTheAspectRatioBoundary() = runComposeUiTest {
         var height by mutableStateOf(720.dp)
         setContent {
-            SettingsApp(Settings(blurEnabled = false), {}, Modifier.size(600.dp, height), WindowInsets(0))
+            SettingsApp(
+                value = Settings(blurEnabled = false),
+                onChange = {},
+                modifier = Modifier.size(width = 600.dp, height = height),
+                windowInsets = WindowInsets(0)
+            )
         }
         val list = onNode(hasScrollToIndexAction())
+
         fun firstTitleTop() = onNodeWithText("Appearance").getUnclippedBoundsInRoot().top
         val expanded = firstTitleTop()
         list.performTouchInput { swipeUp(startY = centerY, endY = centerY - 160f) }
@@ -49,13 +93,23 @@ class SettingsTest {
 
     @Test
     fun pullingPastTheTopMovesShortContentAndReturnsToTheSamePlace() = runComposeUiTest {
-        setContent { SettingsApp(Settings(), {}, Modifier.size(390.dp, 720.dp), WindowInsets(0)) }
+        setContent {
+            SettingsApp(
+                value = Settings(),
+                onChange = {},
+                modifier = Modifier.size(width = 390.dp, height = 720.dp),
+                windowInsets = WindowInsets(0)
+            )
+        }
         val list = onNode(hasScrollToIndexAction())
         val heading = onNodeWithText("Appearance")
         val start = heading.getUnclippedBoundsInRoot()
         val row = onNodeWithText("Color mode", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(row.left, start.left)
-        assertEquals(8.dp, onNodeWithText("Color mode").getUnclippedBoundsInRoot().top - start.bottom)
+        assertEquals(
+            8.dp,
+            onNodeWithText("Color mode").getUnclippedBoundsInRoot().top - start.bottom
+        )
         list.performTouchInput {
             down(center)
             moveBy(Offset(0f, 40f))
@@ -69,10 +123,29 @@ class SettingsTest {
     @Test
     fun insetFormSpacesGroupsButKeepsEachTitleTogetherWithItsCard() = runComposeUiTest {
         setContent {
-            SettingsTheme(Settings()) {
-                Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    InsetSettingsGroup("Security") { ArrowPreference("Devices", onClick = {}) }
-                    InsetSettingsGroup("Appearance") { ArrowPreference("Color", onClick = {}) }
+            SettingsTheme(
+                value = Settings()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    InsetSettingsGroup(
+                        title = "Security"
+                    ) {
+                        ArrowPreference(
+                            title = "Devices",
+                            onClick = {}
+                        )
+                    }
+                    InsetSettingsGroup(
+                        title = "Appearance"
+                    ) {
+                        ArrowPreference(
+                            title = "Color",
+                            onClick = {}
+                        )
+                    }
                 }
             }
         }
@@ -81,18 +154,30 @@ class SettingsTest {
         assertEquals(28.dp, heading.left)
         assertEquals(label.left, heading.left)
         assertEquals(8.dp, onNodeWithText("Color").getUnclippedBoundsInRoot().top - heading.bottom)
-        assertEquals(12.dp + 8.dp, heading.top - onNodeWithText("Devices").getUnclippedBoundsInRoot().bottom)
+        assertEquals(
+            12.dp + 8.dp,
+            heading.top - onNodeWithText("Devices").getUnclippedBoundsInRoot().bottom
+        )
     }
 
     @Test
     fun embeddedBarConsumesOnlyTheRemainingBottomInset() = runComposeUiTest {
         var parentPadding by mutableStateOf(0.dp)
         setContent {
-            Box(Modifier.size(390.dp, 720.dp).windowInsetsPadding(WindowInsets(bottom = parentPadding))) {
-                SettingsApp(Settings(blurEnabled = false), {}, windowInsets = WindowInsets(bottom = 48.dp))
+            Box(
+                modifier = Modifier
+                    .size(width = 390.dp, height = 720.dp)
+                    .windowInsetsPadding(WindowInsets(bottom = parentPadding))
+            ) {
+                SettingsApp(
+                    value = Settings(blurEnabled = false),
+                    onChange = {},
+                    windowInsets = WindowInsets(bottom = 48.dp)
+                )
             }
         }
-        val profile = onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
+        val profile =
+            onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
         val start = profile.getUnclippedBoundsInRoot()
         runOnIdle { parentPadding = 20.dp }
         assertEquals(start, profile.getUnclippedBoundsInRoot())
@@ -103,17 +188,30 @@ class SettingsTest {
     @Test
     fun choosingAcrossColorGroupsClosesTheMenuAndPreservesOtherSettings() = runComposeUiTest {
         var value by mutableStateOf(Settings(blurEnabled = false))
-        setContent { SettingsApp(value, { edit -> value = edit(value) }, Modifier.size(390.dp, 720.dp)) }
+        setContent {
+            SettingsApp(
+                value = value,
+                onChange = { edit -> value = edit(value) },
+                modifier = Modifier.size(width = 390.dp, height = 720.dp)
+            )
+        }
         val picker = onNodeWithText("Color mode")
         picker.performClick()
-        onNodeWithText("Dynamic · Light").performClick()
+        onNodeWithText("Dynamic (light)").performClick()
         onNodeWithText("Dark").assertDoesNotExist()
-        runOnIdle { assertEquals(Settings(blurEnabled = false, mode = ColorSchemeMode.MonetLight), value) }
+        runOnIdle {
+            assertEquals(Settings(blurEnabled = false, mode = ColorSchemeMode.MonetLight), value)
+        }
         onNodeWithText("Smooth corners").activate()
         picker.performClick()
         onNodeWithText("Dark").performClick()
-        onNodeWithText("Dynamic · Light").assertDoesNotExist()
-        runOnIdle { assertEquals(Settings(mode = ColorSchemeMode.Dark, blurEnabled = false, smoothCorners = false), value) }
+        onNodeWithText("Dynamic (light)").assertDoesNotExist()
+        runOnIdle {
+            assertEquals(
+                Settings(mode = ColorSchemeMode.Dark, blurEnabled = false, smoothCorners = false),
+                value
+            )
+        }
     }
 
     @Test
@@ -122,8 +220,16 @@ class SettingsTest {
         var value by mutableStateOf(initial)
         var supported by mutableStateOf(false)
         setContent {
-            SettingsTheme(value) {
-                SettingsHost(value, { edit -> value = edit(value) }, Modifier.size(390.dp, 720.dp), WindowInsets(0), supported)
+            SettingsTheme(
+                value = value
+            ) {
+                SettingsHost(
+                    value = value,
+                    onChange = { edit -> value = edit(value) },
+                    modifier = Modifier.size(width = 390.dp, height = 720.dp),
+                    windowInsets = WindowInsets(0),
+                    runtimeShaderSupported = supported
+                )
             }
         }
 
@@ -158,14 +264,25 @@ class SettingsTest {
     @Test
     fun nameEditorCyclesFocusDiscardsDraftsAndSavesTrimmedName() = runComposeUiTest {
         var value by mutableStateOf(Settings())
-        setContent { SettingsApp(value, { edit -> value = edit(value) }) }
-        onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction()).activate()
+        setContent {
+            SettingsApp(
+                value = value,
+                onChange = { edit -> value = edit(value) }
+            )
+        }
+        onNode(
+            (hasText("Profile") or hasContentDescription("Profile")) and hasClickAction()
+        ).activate()
         val row = onNode(hasText("Display name") and hasClickAction())
         val field = onNode(hasSetTextAction())
         val cancel = onNodeWithText("Cancel")
         val save = onNodeWithText("Save")
+
         fun tab() = onRoot().performKeyInput { pressKey(Key.Tab) }
-        fun backTab() = onRoot().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+
+        fun backTab() = onRoot().performKeyInput {
+            withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) }
+        }
 
         row.activate()
         field.assertIsFocused().assertTextContains("Guest")
@@ -201,24 +318,40 @@ class SettingsTest {
     }
 
     @Test
-    fun windowShapeAndAvailableSpaceHaveSeparateThresholds() = runSkikoComposeUiTest(size = Size(1280f, 1100f)) {
+    fun windowShapeAndAvailableSpaceHaveSeparateThresholds() = runSkikoComposeUiTest(
+        size = Size(1280f, 1100f)
+    ) {
         var width by mutableStateOf(840.dp)
         var inset by mutableStateOf(40.dp)
         var consumed by mutableStateOf(false)
         setContent {
             val safe = WindowInsets(left = inset)
-            Box(Modifier.size(width, 1000.dp).then(if (consumed) Modifier.windowInsetsPadding(safe) else Modifier)) {
-                SettingsApp(Settings(blurEnabled = false), {}, windowInsets = safe)
+            Box(
+                modifier = Modifier
+                    .size(width = width, height = 1000.dp)
+                    .then(if (consumed) Modifier.windowInsetsPadding(safe) else Modifier)
+            ) {
+                SettingsApp(
+                    value = Settings(blurEnabled = false),
+                    onChange = {},
+                    windowInsets = safe
+                )
             }
         }
-        val profile = onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
+        val profile =
+            onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
+
         fun atBottom() = profile.getUnclippedBoundsInRoot().top > 850.dp
         assertTrue(!atBottom()) // 840-wide window, 800 usable
         runOnIdle { consumed = true }
         assertTrue(atBottom()) // 800-wide parent, same usable space, taller aspect ratio
         runOnIdle { width = 880.dp }
         assertTrue(!atBottom())
-        runOnIdle { consumed = false; width = 840.dp; inset = 241.dp }
+        runOnIdle {
+            consumed = false
+            width = 840.dp
+            inset = 241.dp
+        }
         assertTrue(atBottom()) // 599 usable
         runOnIdle { inset = 240.dp }
         assertTrue(!atBottom())
@@ -227,14 +360,22 @@ class SettingsTest {
     @Test
     fun defaultAndExplicitInsetsLeaveTheSameBottomGapWithoutObstructions() = runComposeUiTest {
         var insets by mutableStateOf<WindowInsets?>(null)
-        setContent { SettingsApp(Settings(blurEnabled = false), {}, Modifier.size(390.dp, 720.dp), insets) }
-        val profile = onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
+        setContent {
+            SettingsApp(
+                value = Settings(blurEnabled = false),
+                onChange = {},
+                modifier = Modifier.size(width = 390.dp, height = 720.dp),
+                windowInsets = insets
+            )
+        }
+        val profile =
+            onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
         // The docked bar adjusts its internal label padding in automatic mode.
         val bottom = profile.getUnclippedBoundsInRoot().bottom
         runOnIdle { insets = WindowInsets(0) }
         assertEquals(bottom, profile.getUnclippedBoundsInRoot().bottom)
         runOnIdle { insets = WindowInsets(bottom = 48.dp) }
-        // The glass tab is inset inside its capsule. Compare displacement, not the tab and capsule edges.
+        // The tab is inset inside the capsule. Compare its displacement.
         val raised = profile.getUnclippedBoundsInRoot().bottom
         assertTrue(raised < bottom && raised <= 720.dp - 48.dp)
         runOnIdle { insets = WindowInsets(bottom = 64.dp) }
@@ -244,11 +385,20 @@ class SettingsTest {
     @Test
     fun delayedEditsApplyToTheLatestStoredValue() = runComposeUiTest {
         val edits = mutableListOf<SettingsUpdate>()
-        setContent { SettingsApp(Settings(), { edits.add(it) }, Modifier.size(390.dp, 720.dp)) }
+        setContent {
+            SettingsApp(
+                value = Settings(),
+                onChange = { edits.add(it) },
+                modifier = Modifier.size(width = 390.dp, height = 720.dp)
+            )
+        }
         onNodeWithText("Background blur").activate()
         onNodeWithText("Smooth corners").activate()
         val stored = Settings(name = "Changed elsewhere", mode = ColorSchemeMode.Dark)
-        assertEquals(stored.copy(blurEnabled = false, smoothCorners = false), edits.fold(stored) { value, edit -> edit(value) })
+        assertEquals(
+            stored.copy(blurEnabled = false, smoothCorners = false),
+            edits.fold(stored) { value, edit -> edit(value) }
+        )
     }
 
     @Test
@@ -256,11 +406,19 @@ class SettingsTest {
         var shown by mutableStateOf(true)
         setContent {
             val pages = rememberSaveableStateHolder()
-            if (shown) pages.SaveableStateProvider("settings") {
-                SettingsApp(Settings(), { error("Unexpected commit") }, Modifier.size(390.dp, 720.dp))
+            if (shown) {
+                pages.SaveableStateProvider("settings") {
+                    SettingsApp(
+                        value = Settings(),
+                        onChange = { error("Unexpected commit") },
+                        modifier = Modifier.size(width = 390.dp, height = 720.dp)
+                    )
+                }
             }
         }
-        onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction()).activate()
+        onNode(
+            (hasText("Profile") or hasContentDescription("Profile")) and hasClickAction()
+        ).activate()
         val row = onNode(hasText("Display name") and hasClickAction())
         row.activate()
         val field = onNode(hasSetTextAction())
@@ -277,13 +435,34 @@ class SettingsTest {
     fun regroupingPreservesRowsWithColonsAndRemovesEmptyTitles() = runComposeUiTest {
         var rows by mutableStateOf(listOf("a", "b:c", "d"))
         setContent {
-            SettingsTheme(Settings()) {
+            SettingsTheme(
+                value = Settings()
+            ) {
                 LazyColumn {
-                    settingsGroup("one", "Devices", rows, { it }) { id ->
+                    settingsGroup(
+                        group = "one",
+                        title = "Devices",
+                        rows = rows,
+                        id = { it }
+                    ) { id ->
                         var enabled by remember { mutableStateOf(false) }
-                        ArrowPreference(id, summary = if (enabled) "Selected" else null, onClick = { enabled = true })
+                        ArrowPreference(
+                            title = id,
+                            summary = if (enabled) "Selected" else null,
+                            onClick = { enabled = true }
+                        )
                     }
-                    settingsGroup("one:b", "Network", listOf("c"), { it }) { ArrowPreference(it, onClick = {}) }
+                    settingsGroup(
+                        group = "one:b",
+                        title = "Network",
+                        rows = listOf("c"),
+                        id = { it }
+                    ) { title ->
+                        ArrowPreference(
+                            title = title,
+                            onClick = {}
+                        )
+                    }
                 }
             }
         }
@@ -296,5 +475,7 @@ class SettingsTest {
         onNodeWithText("c").assertIsDisplayed()
     }
 
-    private fun SemanticsNodeInteraction.activate() = performSemanticsAction(SemanticsActions.OnClick)
+    private fun SemanticsNodeInteraction.activate() = performSemanticsAction(
+        SemanticsActions.OnClick
+    )
 }

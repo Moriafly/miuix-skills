@@ -27,27 +27,43 @@ import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-enum class NotesTab(val id: String) { All("all"), Favorites("favorites") }
+enum class NotesTab(
+    val id: String
+) {
+    All("all"),
+    Favorites("favorites")
+}
 
 @Serializable
 private sealed interface NotesRoute : NavKey {
-    @Serializable data object ListPage : NotesRoute
+    @Serializable
+    data object ListPage : NotesRoute
 }
 
 private object Note {
-    @Serializable data class Detail(val id: Long) : NotesRoute
+    @Serializable
+    data class Detail(
+        val id: Long
+    ) : NotesRoute
 }
 
 private object Attachment {
-    @Serializable data class Detail(val id: Long) : NotesRoute
+    @Serializable
+    data class Detail(
+        val id: Long
+    ) : NotesRoute
 }
 
 @Composable
-fun NotesHost(fullScreen: Boolean, modifier: Modifier = Modifier, tab: NotesTab = NotesTab.All) {
-    val all = rememberNavController<NotesRoute>(NotesRoute.ListPage)
+fun NotesHost(
+    fullScreen: Boolean,
+    modifier: Modifier = Modifier,
+    tab: NotesTab = NotesTab.All
+) {
+    val allNotes = rememberNavController<NotesRoute>(NotesRoute.ListPage)
     val favorites = rememberNavController<NotesRoute>(NotesRoute.ListPage)
     val nav = when (tab) {
-        NotesTab.All -> all
+        NotesTab.All -> allNotes
         NotesTab.Favorites -> favorites
     }
     val pages = rememberSaveableStateHolder()
@@ -58,46 +74,82 @@ fun NotesHost(fullScreen: Boolean, modifier: Modifier = Modifier, tab: NotesTab 
     } else {
         NavSwipeDirection.LeftToRight
     }
-    pages.SaveableStateProvider(tab.id) {
+
+    pages.SaveableStateProvider(
+        key = tab.id
+    ) {
         // Each tab holds one note. Reset on open even if the previous note is still exiting.
         var expanded by rememberSaveable { mutableStateOf(false) }
         NavDisplay(
             navController = nav,
             modifier = if (fullScreen) modifier else modifier.clipToBounds(),
-            effects = effects,
+            effects = effects
         ) {
             entry<NotesRoute.ListPage> {
                 NotePage {
-                    TextButton(text = "Open note 42", onClick = {
-                        if (nav.backStack.last() == NotesRoute.ListPage) {
-                            expanded = false
-                            nav.push(Note.Detail(42L))
+                    TextButton(
+                        text = "Open note 42",
+                        onClick = {
+                            if (nav.backStack.last() == NotesRoute.ListPage) {
+                                expanded = false
+                                nav.push(Note.Detail(42L))
+                            }
                         }
-                    })
+                    )
                 }
             }
+
             // Both Detail(42) routes stringify alike. Include the type in the saved state key.
-            entry<Note.Detail>(contentKey = { "note:${it.id}" }, swipeDismiss = swipe) { note ->
+            entry<Note.Detail>(
+                contentKey = { "note:${it.id}" },
+                swipeDismiss = swipe
+            ) { note ->
                 NotePage {
-                    // An outgoing page can still receive clicks. Check the top entry at click time.
-                    TextButton(text = if (expanded) "Hide attachments" else "Show attachments", onClick = {
-                        if (nav.backStack.last() == note) expanded = !expanded
-                    })
+                    // Check the top entry on click, even while this page exits.
+                    TextButton(
+                        text = if (expanded) "Hide attachments" else "Show attachments",
+                        onClick = {
+                            if (nav.backStack.last() == note) {
+                                expanded = !expanded
+                            }
+                        }
+                    )
+
                     if (expanded) {
-                        TextButton(text = "Open attachment 42", onClick = {
-                            if (nav.backStack.last() == note) nav.push(Attachment.Detail(42L))
-                        })
+                        TextButton(
+                            text = "Open attachment 42",
+                            onClick = {
+                                if (nav.backStack.last() == note) {
+                                    nav.push(Attachment.Detail(42L))
+                                }
+                            }
+                        )
                     }
-                    TextButton(text = "Note ${note.id} · Back to list", onClick = {
-                        if (nav.backStack.last() == note) nav.pop()
-                    })
+
+                    TextButton(
+                        text = "Back to list from note ${note.id}",
+                        onClick = {
+                            if (nav.backStack.last() == note) {
+                                nav.pop()
+                            }
+                        }
+                    )
                 }
             }
-            entry<Attachment.Detail>(contentKey = { "attachment:${it.id}" }, swipeDismiss = swipe) { attachment ->
+
+            entry<Attachment.Detail>(
+                contentKey = { "attachment:${it.id}" },
+                swipeDismiss = swipe
+            ) { attachment ->
                 NotePage {
-                    TextButton(text = "Attachment ${attachment.id} · Back to note", onClick = {
-                        if (nav.backStack.last() == attachment) nav.pop()
-                    })
+                    TextButton(
+                        text = "Back to note from attachment ${attachment.id}",
+                        onClick = {
+                            if (nav.backStack.last() == attachment) {
+                                nav.pop()
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -107,8 +159,12 @@ fun NotesHost(fullScreen: Boolean, modifier: Modifier = Modifier, tab: NotesTab 
 @Composable
 private fun NotePage(content: @Composable () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MiuixTheme.colorScheme.surface),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) { content() }
+        verticalArrangement = Arrangement.Center
+    ) {
+        content()
+    }
 }

@@ -13,10 +13,17 @@ fun DualStyle(
     onChange: (SettingsUpdate) -> Unit,
     style: SettingsStyle,
     modifier: Modifier = Modifier,
-    windowInsets: WindowInsets? = null,
+    windowInsets: WindowInsets? = null
 ) {
-    SettingsTheme(value) {
-        SettingsHost(value, onChange, modifier, windowInsets) {
+    SettingsTheme(
+        value = value
+    ) {
+        SettingsHost(
+            value = value,
+            onChange = onChange,
+            modifier = modifier,
+            windowInsets = windowInsets
+        ) {
             when (style) {
                 SettingsStyle.OS3 -> Os3Shell()
                 SettingsStyle.OS4 -> Os4Shell()

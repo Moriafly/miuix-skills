@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerScope
@@ -34,13 +35,19 @@ internal fun TabPagerHost(
     archive: List<String>,
     modifier: Modifier = Modifier,
     crossAxisEnabled: Boolean = true,
-    navigationEnabled: Boolean = true,
+    navigationEnabled: Boolean = true
 ) {
     val pagerState = rememberPagerState { mailboxTabs.size }
     val scope = rememberCoroutineScope()
-    val mode = if (crossAxisEnabled) PagerInterceptionMode.CrossAxis else PagerInterceptionMode.Native
+    val mode = if (crossAxisEnabled) {
+        PagerInterceptionMode.CrossAxis
+    } else {
+        PagerInterceptionMode.Native
+    }
 
-    Column(modifier) {
+    Column(
+        modifier = modifier
+    ) {
         TabRow(
             tabs = mailboxTabs,
             selectedTabIndex = pagerState.currentPage,
@@ -48,18 +55,29 @@ internal fun TabPagerHost(
                 if (navigationEnabled && index != pagerState.targetPage) {
                     scope.launch { pagerState.springAnimateToPage(index) }
                 }
-            },
+            }
         )
+
         TabPager(
             state = pagerState,
             modifier = Modifier.weight(1f),
             mode = mode,
-            swipeEnabled = navigationEnabled,
+            swipeEnabled = navigationEnabled
         ) { page ->
             val messages = if (page == 0) inbox else archive
-            LazyColumn(modifier = Modifier.fillMaxSize().overScrollVertical(), overscrollEffect = null) {
-                items(messages.size) { index ->
-                    Text(messages[index], Modifier.fillMaxWidth().padding(16.dp))
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .overScrollVertical(),
+                overscrollEffect = null
+            ) {
+                items(messages) { message ->
+                    Text(
+                        text = message,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    )
                 }
             }
         }
@@ -72,28 +90,41 @@ internal fun TabPager(
     modifier: Modifier = Modifier,
     mode: PagerInterceptionMode = PagerInterceptionMode.CrossAxis,
     swipeEnabled: Boolean = true,
-    pageContent: @Composable PagerScope.(Int) -> Unit,
+    pageContent: @Composable PagerScope.(Int) -> Unit
 ) {
-    val fling = PagerDefaults.flingBehavior(state = state, snapAnimationSpec = PagerNavigationSpringSpec)
+    val flingBehavior = PagerDefaults.flingBehavior(
+        state = state,
+        snapAnimationSpec = PagerNavigationSpringSpec
+    )
 
-    // Removing a recognizer can cancel a snap between pages. These fixed tabs keep the nearest page.
+    // Keep the nearest page if a gesture change interrupts snapping.
     LaunchedEffect(state, mode, swipeEnabled) {
-        if (state.pageCount > 0 && (state.isScrollInProgress || state.currentPageOffsetFraction != 0f)) {
+        if (state.pageCount > 0 &&
+            (state.isScrollInProgress || state.currentPageOffsetFraction != 0f)
+        ) {
             state.requestScrollToPage(state.currentPage)
         }
     }
 
     HorizontalPager(
         state = state,
-        modifier = modifier.pagerGestureOverride(state, fling, mode = mode, enabled = swipeEnabled),
+        modifier = modifier.pagerGestureOverride(
+            pagerState = state,
+            flingBehavior = flingBehavior,
+            mode = mode,
+            enabled = swipeEnabled
+        ),
         userScrollEnabled = swipeEnabled && mode == PagerInterceptionMode.Native,
         pageNestedScrollConnection = if (mode == PagerInterceptionMode.CrossAxis) {
             PagerGestureNestedScrollConnection
         } else {
-            PagerDefaults.pageNestedScrollConnection(state, Orientation.Horizontal)
+            PagerDefaults.pageNestedScrollConnection(
+                state = state,
+                orientation = Orientation.Horizontal
+            )
         },
-        flingBehavior = fling,
+        flingBehavior = flingBehavior,
         beyondViewportPageCount = 1,
-        pageContent = pageContent,
+        pageContent = pageContent
     )
 }

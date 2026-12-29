@@ -1,45 +1,46 @@
-# 接入工程与全局主题
+# Project setup, hosts and state
 
-## 选择源码目录和依赖
+## Choose source directories and dependencies
 
-检查 UI 模块、`settings.gradle.kts` 和版本目录。Miuix 坐标为 `top.yukonga.miuix.kmp:<模块>:<版本>`，各模块使用同一版本。沿用项目的 Compose 编译器和运行时，确认仓库包含 `google()` 和 `mavenCentral()`。
+Check the UI module, `settings.gradle.kts` and the version catalog. Use `top.yukonga.miuix.kmp:<module>:<version>` with the same version for all Miuix modules. Keep the project's Compose compiler and runtime, and check that the repositories include `google()` and `mavenCentral()`.
 
-模板基于 `0.9.5-rc06`。上游使用 Kotlin 2.5.0、Compose Multiplatform 1.13.0、JDK 21。已有项目按[实际解析版本](verify.md)适配。含 Android 目标时先查[编译 SDK 与宿主](#android)。
+The starter targets `0.9.5-rc07`. The [reference build](verify.md#sources) uses Kotlin 2.5.0, Compose Multiplatform 1.13.0 and JDK 21. Match the starter to the [version your project resolves](verify.md#version). For Android, check the [compile SDK and host requirements](#android) first.
 
-| 工程 | 源码目录 | 依赖写在哪里 | 模块示例 |
+| Project | Source directory | Where to declare dependencies | Example modules |
 | --- | --- | --- | --- |
-| 纯 Android | `src/main/kotlin` 或 `src/main/java` | 模块 `dependencies` | `miuix-ui-android` |
-| KMP 共享 UI | `src/commonMain/kotlin` | `commonMain.dependencies` | `miuix-ui` |
-| KMP 的 JVM 窗口 | `src/desktopMain/kotlin` 或 `src/jvmMain/kotlin` | 对应 JVM 源集 | `miuix-window` |
-| 纯 JVM Desktop | `src/main/kotlin` | 模块 `dependencies` | `miuix-ui-desktop`、`miuix-window-desktop` |
+| Android only | `src/main/kotlin` or `src/main/java` | Module `dependencies` | `miuix-ui-android` |
+| KMP shared UI | `src/commonMain/kotlin` | `commonMain.dependencies` | `miuix-ui` |
+| KMP JVM window | `src/desktopMain/kotlin` or `src/jvmMain/kotlin` | Matching JVM source set | `miuix-window` |
+| Desktop JVM only | `src/main/kotlin` | Module `dependencies` | `miuix-ui-desktop`, `miuix-window-desktop` |
 
-下文使用模块基础名。KMP 直接使用基础名，纯 Android 加 `-android`，纯 JVM 加 `-desktop`。
+Use the base names below for Miuix modules in KMP. Append `-android` in Android-only modules or `-desktop` in JVM-only modules. These suffixes do not apply to AndroidX dependencies.
 
-- 两代都用 `miuix-ui`，它已包含 `miuix-core` 和 `miuix-squircle`。模板导航图标另需 `miuix-icons-symbol`。已有 `ImageVector` 可替换 `rememberTabIcons` 并移除这项直接依赖。
-- 两套模板都直接依赖 `miuix-preference` 和 `androidx.navigationevent:navigationevent-compose:1.2.0`。前者提供设置行，后者供 [DialogFocus](../assets/DialogFocus.kt) 在弹窗退场时接管返回。
-- 纯 OS3 用普通组件，栏位模糊另加 `miuix-blur`（含 `miuix-material`）。仅用实色时可一起移除 Blur 依赖、录制、绘制和开关代码。
-- OS4 加 `miuix-glass`，rc06 已包含 Blur、Material 和 UI，Preference 仍需单独声明。关闭模糊时保留 Glass 组件。双样式应用合并两套依赖。
-- [导航和窗口](optional.md)按需添加。KMP 共享代码用共享资源；Activity、文件选择、AWT 和存储由平台层提供。iOS、macOS Native、JS、Wasm 先核实发布目标和 Kotlin Archive 支持，交给 Gradle 从基础坐标解析平台变体。
+- Both styles use `miuix-ui`, which includes `miuix-core` and `miuix-squircle`. The starter's navigation icons also need `miuix-icons-symbol`. If you already have `ImageVector` icons, replace `rememberTabIcons` and remove that direct dependency.
+- Both starters depend directly on `miuix-preference` for preference rows and `androidx.navigationevent:navigationevent-compose:1.2.0` so [DialogFocus](../assets/DialogFocus.kt) can handle Back while a dialog exits.
+- OS3 uses plain components. The starter adds `miuix-blur` (which exports `miuix-material`) for bar blur. For solid bars only, you can remove the Blur dependency after removing its imports, backdrop types, recording, blur drawing, and toggle from both the shared page and the OS3 shell.
+- For OS4, add `miuix-glass`. It brings in Blur, Material and UI transitively. Declare Preference separately. Keep the Glass components when blur is off. Apps that support both styles need both sets of dependencies.
+- `miuix-ui` does not depend on `material3-window-size-class`. Declare it if you use it directly. The starter uses [window shape and usable width](layout.md#breakpoints) instead.
+- Add [navigation](navigation.md) and [window support](optional.md#window) as needed. Use shared resources in shared KMP code. Provide the Activity, file picker, AWT and storage in the platform layer. For iOS, macOS Native, JS and Wasm, check which targets the module publishes and whether your Kotlin toolchain supports Kotlin Archive. Gradle resolves platform variants from the base coordinates.
 
-## 生成与手动接入
+## Generate a starter or integrate it manually
 
-在目标工程根目录调用已安装的[生成器](../scripts/starter.py)。`--out` 指向尚未创建的目录。以下命令使用项目级 `.agents` 安装路径：
+Use Python 3.9+ to run the installed [generator](../scripts/starter.py) from the target project’s root. Point `--out` at a directory that doesn't exist yet. This command assumes a project-level `.agents` installation:
 
 ```sh
 python3 .agents/skills/miuix/scripts/starter.py --platform android --theme os3 --layout adaptive --package app.example.settings --out generated-settings
 ```
 
-脚本将源码写入新目录的 `src/`，在终端打印 Gradle Kotlin DSL。
+The script writes the source files under `src/` in the new directory and prints the Gradle Kotlin DSL to the terminal.
 
-- **平台和样式**：`--platform android|kmp|jvm`，`--theme os3|os4`。`--layout compact` 固定底栏，`adaptive` 按可用宽度换栏。
-- **包名**：`--package` 用点分隔，每段以英文字母开头，后接字母、数字或下划线。避开 Kotlin 硬关键字和 `kotlin` 根包。KMP、JVM 还要避开 `java` 根包。
-- **窗口**：`--window` 生成 [Desktop 入口](../assets/desktop/SettingsWindow.kt)。KMP 的 `--jvm-target` 接收目标名：默认 `desktop` 对应 `jvm("desktop")`，`jvm()` 传 `jvm`，`jvm("workstation")` 传 `workstation`。
-- **单模块**：合入已有 Compose 模块。KMP 片段放在目标声明之后，窗口依赖只放在对应 JVM 源集。
-- **多模块**：共享模块接收 `commonMain` 源码和依赖。`Settings.mode` 公开 `ColorSchemeMode`，用 `api` 导出 `miuix-ui`。桌面启动模块依赖共享模块，接收 `SettingsWindow.kt`、[窗口依赖](optional.md#window)和 Desktop 运行时。纯 JVM 启动模块用 `src/main/kotlin` 和 `miuix-window-desktop`。仅供模块内部使用的依赖用 `implementation`。
+- **Platform and style:** Choose `--platform android|kmp|jvm` and `--theme os3|os4`. `--layout compact` always uses a bottom bar. `adaptive` switches between a bottom bar and a navigation rail based on [window shape and available width](layout.md#breakpoints).
+- **Package:** Separate `--package` segments with dots. Start each segment with an ASCII letter and use only ASCII letters, digits, and underscores after it. The generator rejects Kotlin hard keywords and the `kotlin` root package. For KMP and JVM, it also rejects the `java` root package.
+- **Window:** `--window` generates a [desktop entry point](../assets/desktop/SettingsWindow.kt) for `jvm` or for `kmp` with a desktop JVM target. Only `--platform kmp --window` accepts `--jvm-target`. Its default `desktop` matches `jvm("desktop")`. Pass `jvm` for `jvm()` or `workstation` for `jvm("workstation")`.
+- **Single module:** Merge the files and dependencies into the existing Compose module. For KMP, put the snippet after the target declarations and the window dependency only in the matching JVM source set.
+- **Multiple modules:** Put the `commonMain` sources and dependencies in the shared module. `Settings.mode` exposes `ColorSchemeMode`, so export `miuix-ui` with `api`. The desktop launcher module depends on the shared module and contains [SettingsWindow.kt](../assets/desktop/SettingsWindow.kt), the [window dependency](optional.md#window) and the Desktop runtime. For a JVM-only launcher module, use `src/main/kotlin` and `miuix-window-desktop`. Use `implementation` for dependencies internal to a module.
 
-手动接入时，将 [Settings.kt](../assets/Settings.kt)、[DialogFocus.kt](../assets/DialogFocus.kt) 与一份样式实现（[OS3](../assets/os3/SettingsShell.kt) 或 [OS4](../assets/os4/SettingsShell.kt)）放进同一个包。`AdaptiveLayout` 控制自动换栏。[运行时切换样式](surfaces.md)由外层共享状态。专题示例独立复制，统一改为目标包名。
+**Manual integration:** Put [Settings.kt](../assets/Settings.kt), [DialogFocus.kt](../assets/DialogFocus.kt) and one style implementation ([OS3](../assets/os3/SettingsShell.kt) or [OS4](../assets/os4/SettingsShell.kt)) in the same module and package. For OS4, change the default call in `SettingsHost` from `Os3Shell()` to `Os4Shell()`. For a fixed bottom bar, set `AdaptiveLayout` to `false`. The generator applies both choices from your arguments. Include both styles only if you need to [switch at runtime](surfaces.md#dual-style).
 
-在 Android `setContent` 或已有 Compose 宿主内调用 `SettingsApp`。下面是放在同包中的内存演示，便于先确认能运行：
+Call `SettingsApp` inside Android's `setContent` or an existing Compose host. To try it with in-memory state, put this example in the same package:
 
 ```kotlin
 import androidx.compose.runtime.*
@@ -47,27 +48,31 @@ import androidx.compose.runtime.*
 @Composable
 fun SettingsDemo() {
     var value by remember { mutableStateOf(Settings()) }
-    SettingsApp(value, onChange = { value = it })
+    SettingsApp(value, onChange = { update -> value = update(value) })
 }
 ```
 
-已有根主题时，把 `SettingsTheme` 的配置合入根，页面调用 `SettingsScreen(value, onChange)`。接入应用时替换示例数据，字符串迁入本地化资源。单页可直接复用所需内容。
+If the app already has a root theme, merge [the colors and corners from SettingsTheme](theme.md) into it and call `SettingsScreen(value, onChange)` from the page. The starter and examples use English labels by default. Reuse the project's resource and localization system when integrating it. Keep domain IDs, routes and stored values independent of display text.
 
 <a id="state"></a>
-## 按保存周期分配状态
+## Choose state owners by lifetime
 
-| 状态 | 持有者与恢复方式 |
+| State | Owner and restoration |
 | --- | --- |
-| 产品偏好 | 设置仓库持久化稳定 ID 和用户选择。应用重启后恢复，各窗口共用。 |
-| 演示参数 | 如材质预览、独立栏位样式，由示例页用 `remember` 持有，重新进入可恢复演示默认值。 |
-| 临时交互 | 拖动预览用 `remember`。需要跨重建保留的弹窗可见性和输入草稿放在页面层，用 `rememberSaveable` 和 `rememberTextFieldState` 恢复。确认后才写入仓库。 |
+| App preferences | Use a settings repository to persist stable IDs and user choices, restore them after a restart, and share them across windows. |
+| Preview controls | If a material or bar style is only a preview, keep it in `remember` on the page. It resets when the page leaves composition, without changing saved preferences. |
+| Temporary interactions | Use `remember` for drag previews. For dialog visibility and drafts that must survive recreation, use `rememberSaveable` and `rememberTextFieldState` at page scope. For edits that require confirmation, persist only after the user confirms. |
 
-仓库保留用户选择，界面显示当前设备和样式下的生效值。选项受限时说明原因，条件恢复后沿用原选择。
+**Updating an older starter:** `onChange` in `SettingsApp` and `SettingsScreen` now takes a `SettingsUpdate`, i.e. `(Settings) -> Settings`, instead of a complete `Settings` value. In the in-memory example, replace `{ value = it }` with `{ update -> value = update(value) }`. This change is specific to this repository's starter, not a Miuix library upgrade.
+
+**Change only the field targeted by each event:** The state owner passes the latest value when applying the update. For example, if you turn off blur and then smooth corners, the second update must preserve the first change even if the UI hasn't shown it yet. For asynchronous writes, apply `update` inside an atomic repository update or a serialized transaction. If the repository already supports per-field writes, use that API.
+
+The `remember` demo keeps preferences only in the current composition. The page restores edit drafts, the [navigation host](navigation.md) restores the back stack, and the settings repository restores saved preferences after an app restart. If a write fails, keep the input so the user can retry. See [theme and capabilities](theme.md#blur) for how to show the effective settings.
 
 <a id="android"></a>
-## Android 编译与宿主
+## Android compile SDK and host
 
-rc06 的 Android AAR 要求 **编译 SDK 至少为 37.2**，纯 Android 和 KMP 的 Android 目标都适用。上游使用 AGP 9.5.3，在模块的 `android { … }` 中指定次版本：
+The Android AARs require **compile SDK 37.2 or higher** for both Android-only modules and KMP Android targets. With AGP 9.5.3, specify the minor version in the module’s `android { … }` block:
 
 ```kotlin
 compileSdk {
@@ -75,19 +80,34 @@ compileSdk {
 }
 ```
 
-`targetSdk` 按应用发布计划设置。`minSdk` 决定可安装的系统版本，普通模块从 API 24 起，Blur 从 API 33 起。清单豁免只影响 `minSdk` 合并。
+Set `targetSdk` according to the app's release plan. `minSdk` determines which Android versions can install the app. Standard modules start at API 24 and Blur at API 33. A manifest override affects only the `minSdk` merge.
 
-**返回宿主**：即使只用设置模板，打开名称弹窗也会注册 `NavigationBackHandler`。上游用 `androidx.activity:activity-compose:1.13.0` 的 `ComponentActivity` 提供 `NavigationEventDispatcherOwner`。混合 View 或自定义宿主先确认 `LocalNavigationEventDispatcherOwner.current` 可用，再实测弹窗打开、系统返回和重开。
+**Back handling:** The starter’s name dialog registers a `NavigationBackHandler`. On Android, provide a `NavigationEventDispatcherOwner` through the host, for example `ComponentActivity` with `androidx.activity:activity-compose:1.13.1`. In a mixed View/Compose or custom host, check `LocalNavigationEventDispatcherOwner.current`. Open the dialog, dismiss it with system Back and reopen it.
 
-**窗口**：用 `enableEdgeToEdge()` 和 `setContent`，系统栏图标明暗跟随主题。有输入框时检查 `android:windowSoftInputMode="adjustResize"`。独立页面铺满窗口，嵌入页面按[剩余安全区](layout.md#insets)布局。
+**Window:** Call `enableEdgeToEdge()` and `setContent` in the Activity. For text input, check `android:windowSoftInputMode="adjustResize"`. Standalone pages fill the window. Embedded pages account for the [remaining insets](layout.md#insets).
 
-主 Activity 和独立 Activity 共用主题、圆角和模糊偏好，各自管理窗口边距、焦点和采样源。重建时先恢复页面与草稿，区分[启动 Intent 和新 Intent](optional.md#tabs)。切换语言若需暂时拦截输入，将标记限定在即将退出的 Activity 实例。
+**System bar icons:** If the app can switch between light and dark modes independently of the system, have the window host update the icons based on the actual color behind the bars. For example, if `surface` fills the page, put this inside `SettingsTheme` but outside `SettingsScreen`:
 
-**混合 View 宿主**：rc06 的 `MiuixTheme` 在 API 30+ 默认启用挖孔修正。它会给 `LocalView` 的父 View（否则根 View）设置 Insets 监听器和动画回调，最后一个使用者退出时清空回调。若同一 View 已由宿主管理这两项，在主题外提供 `LocalDisplayCutoutFixEnabled provides false`（`.theme` 包），由宿主统一处理，并验证横屏缺口与 IME 动画。其他情况保留默认修正。
+```kotlin
+val bars = remember { WindowCompat.getInsetsController(window, window.decorView) }
+val light = MiuixTheme.colorScheme.surface.luminance() >= 0.5f
+SideEffect {
+    bars.isAppearanceLightStatusBars = light
+    bars.isAppearanceLightNavigationBars = light
+}
+```
 
-### API 24–32 兼容
+Use the Activity's `window` and import `androidx.core.view.WindowCompat` and `androidx.compose.ui.graphics.luminance`. To test, keep the system in light mode, switch the app to dark mode, then switch it back to System.
 
-检查最终依赖中的 Blur，包括 OS3 直接引入、OS4 通过 Glass 引入和 KMP 共享模块带入的版本。若应用覆盖 API 24–32 且使用 rc06 Blur，先为每个入口提供能力判断和实色回退，再按项目策略合入以下豁免。保留已有 `tools:overrideLibrary` 项。需要其他兼容方案时，先确认依赖选择和最低系统版本。
+Share theme, smooth corner, and blur preferences across activities. Let each Activity manage its own insets, focus, and backdrop. On recreation, restore the page and draft first and distinguish the [launch Intent from a new Intent](navigation.md#tabs). If a language change requires temporarily blocking input, scope the flag to the Activity instance that's about to exit.
+
+**Mixed View/Compose hosts:** `MiuixTheme` enables the display cutout fix by default on API 30+. It installs an insets listener and an animation callback on the parent View of `LocalView`, or the root View if there's no parent View. It clears the callbacks when the last theme using the fix leaves composition. If the host already sets either callback on that View, the fix can replace it. Choose one owner for both callbacks. To keep the host in control, set `LocalDisplayCutoutFixEnabled provides false` (from `.theme`) outside the theme and handle both in the host. Verify landscape cutouts and IME animations.
+
+The fix prefers the cutout from window metrics only when the current window bounds match the maximum window bounds. Otherwise it uses the `DisplayCutout` the system dispatches to the current window. In landscape, switch between split-screen and freeform windows. Check that content avoids the actual cutout without losing space to a cutout outside the window.
+
+### API 24–32 compatibility
+
+Check the resolved dependencies for Blur, whether OS3 includes it directly, OS4 gets it through Glass or a shared KMP module brings it in. Glass itself has a `minSdk` of 24, but its transitive Blur dependency still requires 33. If the app supports API 24–32 and includes Blur, guard each entry point with a capability check and the appropriate [fallback without sampling](surfaces.md#fallback) before merging the following override under the project's policy. Preserve existing `tools:overrideLibrary` entries. If you need a different compatibility strategy, first confirm the dependencies and minimum Android version.
 
 ```xml
 <manifest xmlns:tools="http://schemas.android.com/tools">
@@ -95,38 +115,4 @@ compileSdk {
 </manifest>
 ```
 
-运行时用 `top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()` 判断能力。Android 从 API 33 支持运行时着色器，`isRenderEffectSupported()` 对应的是 API 31 起的另一项能力。
-
-<a id="blur"></a>
-## 模糊偏好与实际效果
-
-- **生效条件**：`blurActive = value.blurEnabled && isRuntimeShaderSupported()`。圆角单独计算。模板在 API 24–32 将两项显示为关闭并禁用，保留各自偏好。
-- **自定义栏**：先按当前组件库和布局确认栏是否显示，再用同一条件控制[专用录制、绘制与回退](blur.md#custom)。例如 `sampleBar = showFloatingBar && blurActive`。顶底栏共用源时，按仍在采样的栏决定是否保留录制。
-- **关闭模糊**：恢复实色背景，保留控件、选中项和交互。OS4 按[各组件的采样规则](surfaces.md#fallback)回退。
-
-<a id="corners"></a>
-## 主题和圆角
-
-根主题以配色参数为键，用 `remember` 持有 `ThemeController`。普通模式为 `System`、`Light`、`Dark`，动态色为 `MonetSystem`、`MonetLight`、`MonetDark`。切换动态色时保留明暗选择。页面从 `MiuixTheme` 读取 `colorScheme` 和 `textStyles`。
-
-### Monet：显示生效的色彩规范（rc06）
-
-`keyColor` 为空时走平台配色：Android 12+ 取系统调色板，较早的 Android 和 Skiko 使用内置种子色 `0xFF6750A4`。此时可收起种子色专用的风格和规范选项。显式传入 `keyColor` 时，按调色板风格提供选项：
-
-| `ThemePaletteStyle` | 规范选择器 |
-| --- | --- |
-| `TonalSpot`、`Neutral`、`Vibrant`、`Expressive` | 可选 `Spec2021` 或 `Spec2025` |
-| `Cmf` | 固定显示 2026，由库自动采用 |
-| 其余风格，如 `Rainbow` | 固定显示 2021 |
-
-固定规范时禁用选择器，保留原偏好。例如先选 `Spec2025`，切到 `Rainbow` 显示 2021，切回 `TonalSpot` 恢复 2025。
-
-### 平滑圆角
-
-`smoothCorners` 和 `blurEnabled` 分别持久化，缺键时均为 `true`。在每个 Compose 根用 `CompositionLocalProvider(LocalSquircleEnabled provides value.smoothCorners)` 覆盖主题、导航和弹层。`isSquircleEnabled()` 返回结合平台能力的生效值。
-
-关闭平滑圆角时，保持半径，改用普通圆弧。按绘制方式接入：
-
-- **普通表面**：用 `.squircle` 包的 `squircleBackground`、`squircleClip`、`squircleSurface`（背景与涟漪一起裁）和同半径的 `squircleBorder`。用 start/end 支持 RTL。
-- **自绘路径**：在组合中读取 `isSquircleEnabled()`，显式传给 `Path.addSquircleRect` 的 `squircleEnabled`。缓存路径或 Painter 时包含生效值和尺寸。
-- **玻璃轮廓**：rc06 的 `GlassShape` 单独使用 `smoothing`。自定义形状时，按生效值传 `1f`（平滑）或 `0f`（普通圆弧），并将其纳入缓存键。该参数只影响玻璃渲染，`Modifier.clip` 仍用普通圆弧。`GlassDialog` 等组件内部固定的轮廓由库控制，保留原有裁切。
+At runtime, check `top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()`. Android supports runtime shaders from API 33. `isRenderEffectSupported()` checks a different capability available from API 31.

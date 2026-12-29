@@ -1,38 +1,44 @@
 ---
 name: miuix
 description: >-
-  用 Miuix（top.yukonga.miuix.kmp）开发、迁移或审查 Android Jetpack Compose、Compose Multiplatform 和 Desktop JVM 界面。适用于 HyperOS 3/4、OS3/OS4、miuix-blur、miuix-glass、折叠顶栏、返回按钮、越界回弹、Preference、SmallTitle、宽屏侧栏与双栏、insets、弹层、平滑圆角、拼接卡片细线、miuix-nav、miuix-icons-symbol 和 miuix-window。Use for Miuix UI, adaptive layouts, blur and glass. 仅在项目已使用 Miuix 或任务明确选用 Miuix 时启用。
+  Build, migrate, debug, or review Miuix (top.yukonga.miuix.kmp) UI for Android Jetpack Compose, Compose Multiplatform, and Desktop JVM. Use when the project uses Miuix or the user explicitly requests it. Covers HyperOS 3/4 (OS3/OS4), miuix-preference, miuix-blur, miuix-glass, SmallTitle, collapsing top app bars, smooth corners, overscroll, HorizontalPager cross-axis interception, navigation, search, overlays, adaptive layouts, and desktop windows.
+  使用 Miuix 开发、迁移、排查和审查 Compose 界面，涵盖设置页、折叠顶栏、分组标题、玻璃效果、平滑圆角、越界回弹、横滑切页与跨轴拦截、导航、搜索、弹层和自适应布局。适用于已使用或明确选用 Miuix 的项目。
 ---
 
-# Miuix 应用开发
+# Build with Miuix
 
-先检查目标模块的构建文件、版本目录、主题、导航和相似页面。按工程实际解析的 Miuix 版本调整模板，依赖升级单独评估。改已有应用时，保留数据、资源、回调、返回逻辑和无障碍语义。
+Start with the user action, who owns the state, and how much space the page has. Then choose components and materials. Examples target `0.9.5-rc07`.
 
-## 先判断，再按需阅读
+Reuse the app’s existing code or adapt the linked examples in `assets/`. Helpers defined there are not Miuix APIs.
 
-| 判断项 | 选择与参考 |
+Reply in the user's language unless asked otherwise. Keep API names and identifiers intact. The starter uses English labels. In an app, follow its resource and localization conventions.
+
+## Decide what applies
+
+- **Product requirements** define the outcome. Keep the app's data, resources, navigation, callbacks, and accessibility semantics unless the requested change affects them.
+- **API constraints** define what's possible. Check the target module, resolved version, platform, and host. Explain any version differences and prefer a solution that works with the current dependencies. See [version checks](references/verify.md#version) and [upgrades](references/verify.md#upgrade).
+- **Design guidance** supports the interaction. Follow the app's theme, layout, and similar screens. Distinguish changing UI libraries from switching the whole OS3/OS4 style or restyling one bar.
+- **Starter recommendations** apply only when the product leaves a choice open. Choose the platform by UI module: a shared KMP module with an Android target still uses `kmp`. Start with `os3` and `adaptive`; choose `compact` to keep the bottom bar at every width. Pass all three choices explicitly, along with the package name and output directory. Ask only about decisions that affect the implementation.
+
+## Choose a reference
+
+| Task | Start here |
 | --- | --- |
-| 平台 | 按 UI 所在模块和源集选择[依赖坐标与宿主](references/setup.md)。区分纯 Android、KMP 和纯 JVM；含 Android 目标的 KMP 模块仍按 KMP 接入。 |
-| 布局 | 结合[可用宽度与内容](references/layout.md)，分别决定是否换侧栏、限制正文宽度或拆成主从双栏。 |
-| 样式 | 按产品设计选择 [OS3 或 OS4](references/surfaces.md)。Android 版本、明暗模式和着色器能力与样式选择相互独立。 |
-| 模糊 | 两种样式共用[偏好与能力判断](references/setup.md#blur)。OS3 用[普通栏模糊](references/blur.md)，OS4 用[玻璃组件的采样与回退](references/surfaces.md#sampling)。 |
+| Create a settings page | [Setup](references/setup.md) and [generator](scripts/starter.py). On Android, check the [compile SDK and back event host](references/setup.md#android) first. |
+| Build or migrate another page | Reuse the host. Combine [layout and scrolling](references/layout.md) with [components and materials](references/surfaces.md). For runtime switching, see [DualStyle.kt](assets/examples/DualStyle.kt). |
+| Change theme, corners, or blur | [Theme and device support](references/theme.md), [OS3 bar blur](references/blur.md), [OS4 backdrop layers](references/surfaces.md#sampling) |
+| Edit settings or lists | [Preference rows and pickers](references/preferences.md), [headings and joined cards](references/groups.md) |
+| Swipe between tabs or fix a missed first drag | [Pager and list gestures](references/layout.md#pager), [tab selection](references/navigation.md#tabs) |
+| Handle overlays, input, or search | [Modal focus and back](references/overlays.md#dialogs), [search and restoration](references/overlays.md#search) |
+| Change navigation, icons, or windows | [Routes and page state](references/navigation.md), [symbols](references/optional.md#symbols), [top app bar action spacing](references/optional.md#top-bar-actions), [desktop windows](references/optional.md#window) |
+| Debug or review | Trace the interaction through state, layout, drawing, and dismissal. Use the [checklist](references/verify.md) to report the trigger, location, impact, and fix. |
 
-已有项目沿用现有方案。新项目只问影响实现的待定项。用户授权自行决定时，手机默认纯 Android 和底栏，桌面或多端默认自适应布局；样式默认 OS3。说明所选方案。
+## Implementation principles
 
-- **新页面**：按[接入指南](references/setup.md)使用[生成器](scripts/starter.py)，或将 [Settings](assets/Settings.kt)、[DialogFocus](assets/DialogFocus.kt) 与 [OS3](assets/os3/SettingsShell.kt) 或 [OS4](assets/os4/SettingsShell.kt) 配对。Android 先核对[编译 SDK 和返回宿主](references/setup.md#android)。
-- **局部改动**：沿用页面结构和[状态保存周期](references/setup.md#state)。按需查[设置行与单选](references/surfaces.md#rows)、[滑杆](references/surfaces.md#scale)、[弹窗与焦点](references/surfaces.md#dialogs)、[搜索](references/surfaces.md#search)或[分组与拼接补色](references/groups.md)。各专题链接到可复制的 Kotlin 示例。
-- **审查**：沿实际操作路径核对[版本与验收项](references/verify.md)，区分 API 约束、产品要求和模板默认值。先确认产品切换的是组件库（Miuix / Material）、整套样式（OS3 / OS4），还是单个栏的外观。
-- **可选模块**：按任务读[导航与恢复](references/optional.md#nav)、[符号图标](references/optional.md#symbols)或 [JVM 窗口](references/optional.md#window)。
+1. **Choose controls by action and surfaces by material.** In both styles, prefer `miuix-preference` for switches, sliders, checkboxes, radio buttons, and navigation rows. Use plain components for OS3. For OS4 bars, tab rows, dialogs, bottom sheets, dropdowns, and menus, check the target version's Glass components first. Reuse what fits and compose only the missing behavior.
+2. **Give each state one owner.** The app stores preferences, the navigation host owns history, the page retains drafts across recreation, and components handle transient feedback. Keep business state across style and window changes. See [state lifetimes](references/setup.md#state).
+3. **Account for each obstruction once.** On the same edge, take the maximum for obstructions measured from the same origin. Add their sizes only when one starts where the other ends. Decide separately whether to change navigation, cap content width, or split into list and detail. Share scroll behavior between the body and top app bar. Use one [overscroll effect](references/layout.md#overscroll) per scrollable region.
+4. **Sample only what's behind the control.** Record the entire sampled region, excluding the control and scrim. Store smooth corners and blur separately. Render what the [device supports](references/theme.md#blur).
+5. **One action, one outcome.** The active layer handles input, focus, and back. Keep confirmation, cancellation, and exit cleanup separate. After dismissal, restore focus to the trigger if available or to another target on the current page.
 
-## 实现要点
-
-1. **设置行与弹层分开选**：两代的开关、滑杆、复选、单选和跳转行都优先用 `miuix-preference`。纯 OS3 用普通组件。OS4 的 Dialog、BottomSheet、Dropdown 等采样表面先查目标版本的 Glass 实现，有对应组件就直接用，只组装缺失的部分。
-2. **主题**：各窗口的 `MiuixTheme` 和 `LocalSquircleEnabled` 共用应用偏好。平滑圆角与模糊独立，默认均开启。有主题设置时提供持久化的全局开关。界面显示[实际生效值](references/setup.md#corners)。
-3. **布局与采样**：用 Miuix `Scaffold`，安全区只扣一次。背景和录制层铺满窗格，采样范围排除控件自身。仅对同色、不透明的内部直边接缝补色。
-4. **顶栏与返回**：普通竖屏默认展开大标题，上滑收起，回到顶部继续下拉展开。[自适应布局](references/layout.md#top-bar)在宽屏固定紧凑标题。OS4 [返回按钮](references/optional.md#back)用 `GlassIconButton`，内放 `28.dp` 的 `ChevronBackward`。
-5. **分组标题**：[SmallTitle](references/groups.md#small-title) 放在卡外、组前。默认水平缩进共 `28.dp`，含父级缩进；上下各 `8.dp`。组间距加在整组之间。
-6. **越界回弹**：按滚动方向接入 [Miuix 回弹](references/layout.md#overscroll)，关闭该滚动区的 Compose 默认效果。正文与顶栏联动时，先 `overScrollVertical` 再 `nestedScroll`，把回弹位移赋给 `overscrollOffset`。
-7. **图标风格**：底栏和侧栏的导航项优先用填充图标，其他位置优先用描边图标。同组保持[风格一致](references/optional.md#icon-style)。例如“设置”在底栏用 `AppSettings`，在顶栏用 `Settings`。
-8. **[导航转场圆角](references/optional.md#nav-corners)**：全屏单窗格的 `NavDisplay` 用 `rememberNavSystemCornerRadius()` 读取屏幕圆角。小窗、分屏和多栏内的独立窗格用 `0.dp`，各窗格用 `clipToBounds()` 限制转场范围。
-
-改动代码后按[版本与验收清单](references/verify.md)编译受影响目标、操作改动路径，区分已验证行为和未覆盖的平台。
+Compile the affected targets and exercise the changed paths. Distinguish static review, compilation, tested interactions, and untested platforms in the report.

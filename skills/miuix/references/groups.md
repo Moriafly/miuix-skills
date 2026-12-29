@@ -1,51 +1,53 @@
-# 拼接卡片：逐行惰性组合，逐缝补色
+# Group headings and joined cards
 
-短组或需要整体变换的内容用一个 `Card`。多组设置先按组拆成独立的 `item`。长组需要逐行组合和测量时，再把每行注册为惰性列表项，视觉上拼成一张卡。补色仅适用于拼接段之间的接缝，整卡和有间距的独立卡片可跳过这一步。
+Use a single `Card` for a short group or content that needs to transform as a unit. For multiple groups of settings, start with a separate `item` for each group. If a long group needs per-row composition and measurement, register each row as a lazy list item and join the rows visually into one card. Only fill seams between adjoining segments. Skip this step for whole cards and separate cards with gaps between them.
 
 <a id="small-title"></a>
-## SmallTitle 与边距
+## SmallTitle and spacing
 
-- **标题**：把 `SmallTitle` 放在卡外、组前，使用“网络”“外观”等本地化组名。单组页面可用页名代替组名。空组连同标题和间距一起移除。行说明用 `summary`。
-- **对齐**：`SmallTitle` 默认用 `subtitle` 和 `onBackgroundVariant`，`insideMargin` 水平 `28.dp`、垂直 `8.dp`。标题和默认设置行的文字从同一位置开始。行内距自定义或带前置图标时，按实际排版调整。
-- **间距**：页首有标题时用标题自带的间距；直接从卡片开始时，给首段 `12.dp` 顶距。长组按行拆分时，拼接段之间保持零间距，组底距只给末段，一般为 `12.dp`，紧凑组可用 `6.dp`。页尾已留足空间时末组可用 `0.dp`。
+- **Title:** Place `SmallTitle` outside the card, before the group. Use a localized group name such as “Network” or “Appearance”. On a page with one group, you can use the page title instead. Remove empty groups along with their titles and spacing. Use `summary` for row descriptions.
+- **Alignment:** `SmallTitle` defaults to `subtitle`, `onBackgroundVariant`, and `insideMargin` of `28.dp` horizontally and `8.dp` vertically. Align it with the actual row text. `CheckboxPreference` and `RadioButtonPreference` put their controls at the start by default, shifting the text even without an icon. Adjust the heading inset or move the control to the end if appropriate.
+- **Spacing:** If the page starts with a title, use the title’s own spacing. If it starts with a card, leave `12.dp` above the first segment. When splitting a long group into rows, leave no gaps between segments. Apply the group’s bottom spacing only to the last segment, typically `12.dp` or `6.dp` for compact groups. Use `0.dp` for the last group if the page already has enough space at the bottom.
 
-### 父容器已有缩进时
+### When the parent already adds padding
 
-从限宽后的正文起边量到文字起边，父容器的缩进计入总距离。以没有前置图标的默认设置行为例：
+Measure from the start edge of the width-constrained content to the start of the text. Count the parent’s padding toward the total. For example, with default row padding and no leading icon, control, or other content:
 
-| 布局 | 标题文字起边 | 行文字起边 |
+| Layout | Title text start | Row text start |
 | --- | --- | --- |
-| [共享模板](../assets/Settings.kt)的全宽列表 | `SmallTitle` 默认缩进 `28.dp` | 卡片外距 `12.dp` + 行内距 `16.dp` |
-| 左右已留 `12.dp` 的表单 | 父级 `12.dp` + 标题内距 `16.dp` | 父级 `12.dp` + 行内距 `16.dp` |
+| Full-width list in the [shared starter](../assets/Settings.kt) | Default `SmallTitle` inset of `28.dp` | `12.dp` card margin + `16.dp` row padding |
+| Form with `12.dp` padding on each side | `12.dp` parent padding + `16.dp` title padding | `12.dp` parent padding + `16.dp` row padding |
 
-短组用 [InsetSettingsGroup](../assets/examples/GroupedSettings.kt) 把标题和整张卡片放在同一个 `Column` 内。标题传 `insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)`。外层 `spacedBy` 只分隔组，标题下缘到卡片顶边仍为 `8.dp`。
+For short groups, [InsetSettingsGroup](../assets/examples/GroupedSettings.kt) puts the title and card in one `Column`. The title uses `insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)`. Apply `spacedBy` only between groups so the title stays `8.dp` above the card. Replace `securityRows()` and `appearanceRows()` with your app’s preference rows.
 
 ```kotlin
 Column(
     modifier = Modifier.padding(horizontal = 12.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    InsetSettingsGroup("安全") { securityRows() }
-    InsetSettingsGroup("外观") { appearanceRows() }
+    InsetSettingsGroup("Security") { securityRows() }
+    InsetSettingsGroup("Appearance") { appearanceRows() }
 }
 ```
 
-## 每条接缝由上一段补色一次
+## Join segments first, then fill seams as needed
 
-OS3 和 OS4 的不透明正文都适用。按排序、筛选后的完整分组判断首尾，滚动视口只决定当前显示哪些行。
+Determine the first and last rows from the entire sorted, filtered group. The viewport only determines which rows are visible. Check that adjacent rows share a color, have no margins between them and meet at square corners. If downsampling could expose a seam, extend the upper segment’s color downward once. Adjust these example values for the actual corner radii and rendering conditions.
 
-| 行 | 顶角 | 底角 | 不透明底边补偿 |
+| Row | Top corners | Bottom corners | Opaque bottom edge extension |
 | --- | --- | --- | --- |
-| 单行 | 16.dp | 16.dp | 无 |
-| 多行首行 | 16.dp | 0.dp | 向下 2px |
-| 中间每行 | 0.dp | 0.dp | 向下 2px |
-| 末行 | 0.dp | 16.dp | 无 |
+| Only row | 16.dp | 16.dp | None |
+| First of several rows | 16.dp | 0.dp | 2px down |
+| Each middle row | 0.dp | 0.dp | 2px down |
+| Last row | 0.dp | 16.dp | None |
 
-将 [GroupedSettings.kt](../assets/examples/GroupedSettings.kt) 放进页面同包。在 `LazyColumn` 里调用 `settingsGroup(group, title, rows, id, row)`，传入本地化标题和已排序、筛选的行。`group` 在全列表唯一，`id` 在组内唯一。行键带组名长度，两种 ID 都可以包含冒号。
+Put [GroupedSettings.kt](../assets/examples/GroupedSettings.kt) in the same package as the page. In `LazyColumn`, call `settingsGroup(group, title, rows, id, row)` with a localized title and sorted, filtered rows. Use a stable `group` ID unique across the list, not the localized `title`. Each `id` must be stable and unique within its group. The key encodes the length of `group`, so both IDs can contain colons.
 
-- **行内容**：分段表面已提供卡片背景。两种样式都优先放入 `SwitchPreference`、`SliderPreference`、`CheckboxPreference` 等[现成设置行](surfaces.md#rows)。用稳定业务 ID 作 `key`，按可复用布局设置 `contentType`。位移动画按需用于会重排的行。
-- **为什么是 2px**：RenderNode 在 `0.5×` 降采样时，每段边缘独立抗锯齿，接缝可能透出底色。沿同色、不透明的直底边，从内侧 `2px` 画到外侧 `2px`。这里用物理像素，布局和点击范围保持原样。跳过零高段、圆底、末段和半透明 `GlassCard`，半透明层重叠会变深。
-- **顺序**：外距 → 补色 → 背景与圆角裁切 → 内距。首尾用 `squircleSurface` 裁住涟漪，中段只画背景。若仍有细线，检查外层裁切或离屏层是否截断补色，将动画裁切移到补色层以内。
-- **动态行**：增删、过滤和折叠后重算首尾。可隐藏的首尾行有退出动画时，可与最近常驻行合为一段，共用圆角。整组收起时移除组底距。
+- **Row content:** The segment surface already supplies the card background. For both styles, prefer [built-in preference rows](preferences.md#rows) such as `SwitchPreference`, `SliderPreference` and `CheckboxPreference`. Use a stable domain ID as the `key` and set `contentType` by reusable layout. Add placement animations as needed for rows that change order.
+- **Why 2px:** When RenderNode downsamples at `0.5×`, it anti-aliases each segment’s edges independently. The background can show through at the seam. Where two opaque segments of the same color meet along a straight bottom edge, draw from `2px` inside the edge to `2px` outside it. Use physical pixels without changing the layout or hit area. Skip zero-height segments, rounded bottom edges, last segments and translucent `GlassCard` surfaces. Overlapping translucent layers darken the seam.
+- **Order:** Outer margin → seam fill → background and corner clipping → inner padding. Use `squircleSurface` on the first and last segments to clip ripples. Draw only the background on middle segments. If a hairline remains, check whether an outer clip or offscreen layer cuts off the fill. Move animation clipping inside the seam fill layer.
+- **Dynamic rows:** Recompute the first and last rows after additions, removals, filtering or collapse. For enter and exit animations, combine hideable rows at either end with the nearest always-visible row in a single segment so they share corners. If only one row is always visible or all rows can hide, use one surface for the entire group. Avoid running list item placement animations while content expands or collapses within a row. Remove the group’s bottom spacing when the whole group collapses.
 
-上游 `component/GroupedCardItems.kt` 中的 `CardSegment` / `seamBleed`（rc06）和 `cardSegmentSurface` / `cardSegmentSeam`（853eaa33）都属于示例内部实现。验收时切换明暗与模糊，让接缝缓慢滚过顶栏，再展开、收起，检查组内横线、组外色条和涟漪越界。
+Apply the segment modifier once. If the row accepts a `modifier`, pass it to the row’s root. Otherwise, apply it to a wrapping `Column`. The bundled [settingsGroup](../assets/examples/GroupedSettings.kt) uses the wrapper, so the `row` slot only supplies content.
+
+To verify the result, switch between light and dark themes and toggle blur and smooth corners independently. Slowly scroll the seams past the top app bar, then expand and collapse the content. Look for horizontal lines within groups, strips of color outside groups and ripples that escape the card.

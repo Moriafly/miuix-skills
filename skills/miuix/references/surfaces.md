@@ -1,125 +1,94 @@
-# 从设置行到玻璃弹层
+# Components, materials and backdrop sampling
 
-OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `top.yukonga.miuix.kmp` 开头：普通组件见 `.basic`、`.preference`、`.overlay`、`.menu`，玻璃组件见 `.glass`。
+OS3 and OS4 are app styles that share `MiuixTheme`. All package names below start with `top.yukonga.miuix.kmp`. Plain components live in `.basic`, `.preference`, `.overlay` and `.menu`. Glass components live in `.glass`.
 
-## 组件对照
+## Choose the interaction before the material
 
-| 任务 | OS3 | OS4 |
+Use a navigation bar for peer destinations, a tab row for categories within a screen and an action bar for commands that affect a selection. Choose preference rows and overlays separately. Reuse [Preference components](preferences.md#rows) for standard interactions. For OS4 surfaces that sample a backdrop, first check which Glass components the target version provides. Use the existing slots when they fit. For custom content, compose only the missing parts. See the [overlay guide](overlays.md) for focus and exit behavior.
+
+| Task | OS3 | OS4 |
 | --- | --- | --- |
-| 页面 | `basic.Scaffold` | 同样用 `basic.Scaffold`，按层录制背景 |
-| 顶栏 / 返回、操作 | `TopAppBar` + 矩形 `textureBlur`，按钮用 `IconButton` | `GlassTopAppBar` / `GlassIconButton`，在栏内继承材质 |
-| 窄屏导航 | `NavigationBar` + `NavigationBarItem` 全宽模糊，或 `FloatingNavigationBar` + `FloatingNavigationBarItem` 只模糊胶囊 | `GlassNavigationBar`，用 `List<GlassNavigationItem>`、选中项与 `onSelect` |
-| 宽屏导航 | 占位的 `NavigationRail` + `NavigationRailItem`；移除底栏但保留顶栏模糊 | `GlassNavigationRail` 与底栏复用同一份导航数据 |
-| 页内分类 / 页面操作 | `TabRow`、`FloatingActionButton`、`FloatingToolbar` | `GlassTabRow`、`GlassFloatingActionButton`、`GlassFloatingToolbar`，采样下方内容 |
-| 页面分组 | `SmallTitle` → `Card` 或拼接卡片 | 正文沿用不透明卡片，玻璃表面内的分组用 `GlassCard` |
-| 跳转、开关、复选、单选、滑杆 | `ArrowPreference`、`SwitchPreference`、`CheckboxPreference`、`RadioButtonPreference`、`SliderPreference` | 同样[优先用这些 Preference](#rows)，包括玻璃弹层内的设置行 |
-| 短文本单选 | `OverlayDropdownPreference` | `GlassDropdownPreference` 自带触发行，传入[菜单采样源](#sampling) |
-| 带说明、图标或复杂内容的选择 | `OverlaySpinnerPreference` 或 `OverlayDialog` | 先查玻璃选择器；rc06 缺少对应 Spinner 时，用 `ArrowPreference` 打开 `GlassDialog` 或 `GlassBottomSheet`，内部用 `GlassCard` 和现成选项行 |
-| 菜单与多级操作 | `OverlayDropdownMenu` 等适配锚点的菜单 | 核对 `BoxScope` 下的 `GlassIconDropdownMenu`、`GlassPopup`、`GlassDropdownPopup`、`GlassTransformPopup`、`GlassSecondaryPopup`，按锚点和内容选 |
-| 搜索 | `SearchBar` + 结果列表 | `GlassSearchOverlay` + 结果列表 |
-| 对话框、底部面板 | `OverlayDialog`、`OverlayBottomSheet` | `GlassDialog`、`GlassBottomSheet`，默认用最外层 `Scaffold` 的弹层宿主。[独立窗口各建宿主](optional.md#window) |
-| 弹层内的卡片、输入和操作 | `Card`、`TextField`、`Button` / `TextButton` | `GlassCard`、`GlassTextField`、`GlassDialogButton` + `Text`，工具图标用 `GlassIconButton` |
+| Screen | `basic.Scaffold` | Use `basic.Scaffold` too, recording the background in layers. |
+| Top app bar, back button and [actions](optional.md#top-bar-actions) | `TopAppBar` with rectangular `textureBlur` and `IconButton` controls | `GlassTopAppBar` and `GlassIconButton`. Buttons inherit the bar’s material. |
+| Narrow-screen navigation | `NavigationBar` with `NavigationBarItem` for full-width blur, or `FloatingNavigationBar` with `FloatingNavigationBarItem` to blur only the capsule | `GlassNavigationBar` with a `List<GlassNavigationItem>`, `selectedIndex` and `onSelect` |
+| Wide-screen navigation | Reserve space for `NavigationRail` with `NavigationRailItem`. Remove the bottom bar but keep the top app bar blur. | `GlassNavigationRail` with the same navigation data as the bottom bar |
+| Categories and actions within a screen | [TabRowWithContour or TabRow](#tabs), `FloatingActionButton`, `FloatingToolbar` | [GlassSegmentedTabRow, GlassScrollableTabRow, or GlassTabRow](#tabs); `GlassFloatingActionButton` and `GlassFloatingToolbar` sample the content underneath. |
+| Batch actions on selected items | `FloatingToolbar` | [GlassActionBar](../assets/examples/GlassNavigation.kt). Return to the previous navigation state after the action. |
+| Groups on a screen | `SmallTitle` followed by a `Card` or joined cards | Keep opaque cards in the main content. Use `GlassCard` for groups inside glass surfaces. |
+| Links to other screens, switches, checkboxes, radio buttons and sliders | `ArrowPreference`, `SwitchPreference`, `CheckboxPreference`, `RadioButtonPreference`, `SliderPreference` | [Prefer the same Preference components](preferences.md#rows), including for rows inside glass overlays. |
+| Single choice with short labels | `OverlayDropdownPreference` | `GlassDropdownPreference` includes the trigger row. Pass the [menu backdrop](#sampling). |
+| Choices with descriptions, icons or groups | `OverlayDropdownPreference` or `OverlaySpinnerPreference` with `entry` or `entries` | [GlassDropdownPreference](preferences.md#dropdown) also supports `entry` and `entries`. Use `GlassDialog` or `GlassBottomSheet` for separate confirmation or a custom layout. |
+| Menus and nested actions | Choose a menu that fits the anchor, such as `OverlayDropdownMenu`. | Check the `BoxScope` options `GlassIconDropdownMenu`, `GlassPopup`, `GlassDropdownPopup`, `GlassTransformPopup` and `GlassSecondaryPopup`. Choose based on the anchor and content. |
+| Search | `SearchBar` and a results list | [GlassSearchOverlay](overlays.md#search) and a results list. Pass `queryState` to populate the query externally. |
+| Dialogs and bottom sheets | `OverlayDialog`, `OverlayBottomSheet` | `GlassDialog` and `GlassBottomSheet` use the outermost `Scaffold`'s overlay host by default. [Give each separate window its own host](optional.md#window). |
+| Cards, input and [actions](overlays.md#dialogs) in overlays | `Card`, `TextField`, `Button` / `TextButton`, and `IconButton` for sheet headers and tool icons | `GlassCard`, `GlassTextField`, `GlassDialogButton` with `Text`, and `GlassIconButton` for sheet headers and tool icons |
 
-**生成单套样式**：[OS3](../assets/os3/SettingsShell.kt) 只为[普通栏模糊](blur.md)录制正文；[OS4](../assets/os4/SettingsShell.kt) 按下表分层录制。两者共用 [Settings.kt](../assets/Settings.kt)。
+**Generating a single style:** [OS3](../assets/os3/SettingsShell.kt) records the main content only for [plain bar blur](blur.md). [OS4](../assets/os4/SettingsShell.kt) records the layers listed below. Both use [Settings.kt](../assets/Settings.kt).
 
-**运行时切换**：共用一个页面宿主，由外层持有选中项、列表位置、导航栈、草稿、弹层可见性和模糊偏好。只切换样式相关的栏、行、弹层和采样源，避免重复触发业务操作。玻璃默认值仅在 OS4 分支内读取。
+<a id="dual-style"></a>
+### Switch styles at runtime
+
+Start with a [single-style starter](setup.md). Keep one [Settings.kt](../assets/Settings.kt) and one [DialogFocus.kt](../assets/DialogFocus.kt). Put [DualStyle.kt](../assets/examples/DualStyle.kt) and both style implementations in the same source set and package. Name the [OS3 file](../assets/os3/SettingsShell.kt) `Os3Shell.kt` and the [OS4 file](../assets/os4/SettingsShell.kt) `Os4Shell.kt` to avoid a JVM file class conflict. Include both styles’ dependencies.
+
+- If the starter owns the theme, replace `SettingsApp` with `DualStyle(value, onChange, style)`.
+- If the host already provides the theme (as in [SettingsWindow.kt](../assets/desktop/SettingsWindow.kt)), extract the example’s `SettingsHost` and `when (style)` into a screen composable in the shared module. Call it instead of `SettingsScreen`, passing through `modifier` and `windowInsets` without nesting another `SettingsTheme`.
+
+The caller owns the style (`SettingsStyle.OS3` or `SettingsStyle.OS4`), app data and navigation stack. The screen host retains the current tab, scroll state and draft name. Bars, overlays and backdrops are recreated when the style changes.
+
+### Navigation and contextual actions
+
+[GlassSelectionBars](../assets/examples/GlassNavigation.kt) shows how two bars share a backdrop of the main content. See [bar layout](layout.md#bottom-bar) for bottom spacing and width limits.
+
+Use `GlassNavigationBar` or `GlassNavigationRail` to switch destinations. Use `GlassActionBar` for one-off actions such as sharing or deleting selected items. It also takes a `List<GlassNavigationItem>` but highlights items only while pressed. `onAction` receives an action index. Resolve it against the current action list and leave the navigation selection unchanged. Supply a `contentDescription` for icon-only items.
+
+Keep both bars in composition in the same bottom slot and switch between them with `visible`. Pass `enterDelayMillis = 100L` when the action bar replaces the bottom navigation bar. Keep `0L` when using it independently alongside a navigation rail or top navigation. The delay applies only when entering from a fully hidden state. Showing the bar during exit immediately reverses the transition. To switch the top app bar buttons at the same time, use `showAlternateButtons`, `alternateNavigationIcon` and `alternateActions`. Pass `null` to an alternate slot to keep the original buttons or `{}` to hide the buttons on that side.
+
+Because `GlassIconButton` defaults to top-bar dimensions, material, `GlassTopAppBarDefaults.buttonFill()`, and `GlassShadows.Regular` while `GlassNavigationBar.trailingAction` owns its own size and surface outside the capsule, style a circular `trailingAction` button explicitly with `size = GlassNavigationBarDefaults.Height`, the bar's `backdrop`, `material = GlassNavigationBarDefaults.material()`, `stroke = GlassNavigationBarDefaults.stroke()`, `shadow = GlassShadows.Float`, a matching fallback `fill`, and a `28.dp` inner icon.
+
+<a id="tabs"></a>
+### Choose tab rows by hierarchy and style
+
+Both styles pair a joined-track secondary switcher with open or pill-based tabs for broader category navigation.
+
+- **OS3 `TabRowWithContour` (secondary and header switches):** Joined contour track with a sliding indicator. Prefer it for in-page section switches (such as time range or mode toggles) and persistent header `bottomContent`.
+- **OS3 `TabRow` (primary categories):** Open horizontal tabs backed by a `LazyRow` for primary page-level categories or longer scrollable category lists.
+- **OS4 `GlassSegmentedTabRow` (default for 2–4 fixed equal-width switches):** The OS4 counterpart to `TabRowWithContour`. Use for mutually exclusive view, mode, or range switches and for compact fixed categories in `GlassTopAppBar.bottomContent` or `GlassBottomSheet.headerBottomContent`. The joined track and sliding indicator unify the options into one continuous control. Inside a glass header, drive `surfaceAlpha` from scroll state (`0f` at rest, `1f` when scrolled) to inherit the header backdrop; inside static in-flow page content, pass an unattached `rememberLayerBackdrop()`, `surfaceAlpha = 0f`, and `shadow = null` to render the flat OS4 resting track and sliding indicator cleanly.
+- **OS4 `GlassScrollableTabRow`:** Use when there are many, dynamic, or variable-length labels that need horizontal scrolling. Each pill sizes to its label above a minimum width. Connect `overScrollHorizontal()` and `LocalOverscrollFactory provides null` as in [overscroll](layout.md#overscroll).
+- **OS4 `GlassTabRow` (narrower use):** Separate equal-width glass pills. Reserve it for 2–4 fixed filter or sort pills that should read as independent chips, or when you specifically need `GlassTabRowDefaults.primaryColors()` (accented selection) or the shorter `GlassTabRowDefaults.NeutralHeight` (`35.dp`) with `GlassTabRowDefaults.neutralColors()`.
 
 <a id="sampling"></a>
-## OS4：谁读取哪一层
+## OS4: which layer each component samples
 
-| 使用方 | 录制内容 | 排除 |
+`bars`, `behindRail` and `page` are backdrop variables in the [OS4 starter](../assets/os4/SettingsShell.kt). Record the full area the control can cover, including during transitions.
+
+| Consumer | What to record | What to exclude |
 | --- | --- | --- |
-| 顶栏、底栏、FAB | `bars`：全宽不透明正文 | 栏和 FAB 本身 |
-| 悬浮侧栏 | `behindRail`：页面和顶栏，包括转场画面 | 侧栏和窗口弹层 |
-| `GlassDialog`、`GlassBottomSheet` | `page`：整页，含所有可见的顶栏、底栏和侧栏 | 弹层宿主、遮罩和弹层自身 |
-| `GlassDropdownPreference`、`GlassDropdownPopup`、`GlassPopup` | 首选 `page`。局部源须覆盖菜单弹出、翻转和移动后的完整区域 | 当前弹层宿主及菜单自身 |
-| `GlassTransformPopup`、`GlassIconDropdownMenu` | 展开时用含栏位的 `page`。后者已为子菜单合成页面和一级菜单，传入的场景源只录页面 | 两级菜单自身 |
-| 单独使用 `GlassSecondaryPopup` | 将页面源与一级菜单的独立录制叠加，保留到子菜单退场结束 | 二级菜单自身 |
-| `GlassSearchOverlay` | 组件内部录制搜索内容。按[搜索布局](#search)传入模糊开关、边距和滚动偏移 | 搜索栏及其模糊带 |
+| Top app bar, bottom navigation bar, `GlassActionBar`, toolbars and FAB | `bars`: full-width opaque main content | The bars and FAB themselves, including bars still exiting |
+| Floating navigation rail | `behindRail`: the screen and top app bar, including transitions | The rail and window overlays |
+| `GlassDialog`, `GlassBottomSheet` | `page`: the whole screen, including all visible top and bottom bars and navigation rails | The overlay host, scrim and overlay itself |
+| `GlassDropdownPreference`, `GlassDropdownPopup`, `GlassPopup` | Prefer `page`. A local backdrop must cover the entire menu area as the menu opens, flips or moves. | The current overlay host and the menu itself |
+| `GlassTransformPopup`, `GlassIconDropdownMenu` | Use `page` including the bars when expanded. `GlassIconDropdownMenu` already composites the page and first-level menu for submenus, so record only the page in the scene backdrop you pass in. | Both menu levels |
+| Standalone `GlassSecondaryPopup` | Composite a separate recording of the first-level menu over the page backdrop. Keep it until the submenu finishes exiting. | The submenu itself |
+| `GlassSearchOverlay` | The component records search content internally. Pass the blur setting, spacing and scroll offset as described in [search layout](overlays.md#search). | The search bar and its blur band |
 
-1. 把 `layerBackdrop(page)` 挂在根 `Scaffold` 的内容容器上，让 `popupHost` 留在录制范围外。这样 `GlassDropdownPreference` 的行在列表内，弹出的菜单由根宿主绘制，可以安全采样 `page`。
-2. [模糊生效](setup.md#blur)时创建采样源。每份源只挂一次 `layerBackdrop`，可供多个控件读取。正文先铺满窗格并填底，再避让侧栏和限宽。模板的 `bars` 用 `backgroundColor = surface`；`page` 和 `behindRail` 已包含完整正文，直接用 `rememberLayerBackdrop()`，宿主 `Scaffold` 设为透明。
-3. 底栏在 Pager 外时可单独录制 Pager，各页为自己的顶栏录制正文。遇到纯色或重影，先查录制顺序、采样范围和遮罩层数。横线若随列表接缝移动，查[拼接补色](groups.md)。
+1. Attach `layerBackdrop(page)` to the root `Scaffold` content, leaving `popupHost` outside the recording. By default, `GlassDropdownPreference` uses `renderInRootScaffold = true`, so its menu can sample `page`. If you use a nested host instead, keep it outside the recording or choose a backdrop that excludes it.
+2. Create backdrops when [blur is active](theme.md#blur). Attach `layerBackdrop` only once per backdrop. Multiple controls can read it. Fill the pane with the main content and paint its background before making room for the navigation rail and limiting content width. The starter uses `backgroundColor = surface` for `bars`. Since `page` and `behindRail` already include the full content, use `rememberLayerBackdrop()` directly and make the host `Scaffold` transparent.
+3. If the bottom bar sits outside a Pager, you can record the Pager separately and let each page record its content for its own top app bar. For solid colors or ghosting, first check recording order, sampling bounds and the number of scrims. If a horizontal line moves with a list seam, see [how to fill seams](groups.md).
 
 <a id="fallback"></a>
-### 模糊关闭时的回退（rc06）
+### Fallbacks when blur is off
 
-用户关闭模糊或设备能力不足时，保留玻璃控件，停止应用负责的对应录制。`material = null` 仍可能采样背景。若只是关闭弹层，采样源保留到退场结束。例如 `GlassDropdownPreference` 在菜单卸载前就会回调 `onExpandedChange(false)`，因此让页面持有采样源。
+If the user disables blur or the device lacks support, keep the glass controls and stop the corresponding app-managed recordings. `material = null` can still allow background sampling. If you're only closing an overlay, keep the backdrop until exit finishes. For example, `GlassDropdownPreference` calls `onExpandedChange(false)` before the menu leaves composition, so let the screen own the backdrop.
 
-| 组件 | 回退方式 |
+| Component | Fallback |
 | --- | --- |
-| `GlassNavigationBar`、`GlassNavigationRail`、玻璃 FAB 和工具栏 | 传 `backdrop = null`，使用组件的回退填充。自定义填充要保证图标和文字可读。 |
-| `GlassDialog`、`GlassBottomSheet`、`GlassDropdownPreference` | 传 `backdrop = null`，使用不透明填充。 |
-| `GlassTopAppBar` | 传 `backdrop = null`，推荐 `progressiveBlur = blurActive`。rc06 需要同时满足两个条件才绘制渐进模糊：`progressiveBlur` 为 `true` 且采样源有效。 |
-| `GlassTabRow` | 可传 `backdrop = null`。放在玻璃头部时，还要检查从头部继承的采样源。 |
-| `GlassSegmentedTabRow` | 要求非空 `Backdrop`。可传 `source ?: rememberLayerBackdrop()`，备用源仅作参数，保持未挂载。关闭时设 `surfaceAlpha = 0f`，保留轨道和选中态，并检查头部继承的源。 |
-| `GlassTransformPopup`、`GlassSecondaryPopup` | `null` 可能沿用锚点的源。同步检查按钮和头部继承的源；用 `GlassIconDropdownMenu` 时还要检查显式传入的 `secondaryBackdrop`。 |
-| `GlassSearchOverlay` | 显式传 `blurEnabled = blurActive`，使用 `glassSearchBarTransition` 时也传同一个值。两处默认均为 `true`，独立于页面的 `backdrop`。 |
+| `GlassNavigationBar`, `GlassActionBar` | Explicitly pass `backdrop = null`. Both use the theme's `surfaceContainer` fill. |
+| `GlassNavigationRail`, glass FAB and toolbars | Pass `backdrop = null` for the component's fallback fill. If you customize the fill, keep icons and text legible. |
+| `GlassDialog`, `GlassBottomSheet`, `GlassDropdownPreference`, `GlassDropdownPopup`, `GlassPopup` | Pass `backdrop = null` for an opaque fill. |
+| `GlassTopAppBar` | Pass `backdrop = null` to stop sampling. The default gradient scrim still responds to scrolling and collapse. The whole bar does not become opaque. Prefer `progressiveBlur = blurActive`; progressive blur requires both `progressiveBlur = true` and a valid backdrop. |
+| `GlassTabRow`, `GlassScrollableTabRow` | You can pass `backdrop = null`. Inside a glass header, also check for an inherited backdrop. |
+| `GlassSegmentedTabRow` | Requires a non-null `Backdrop`. You can pass `source ?: rememberLayerBackdrop()`. Leave the spare backdrop unattached; it only satisfies the parameter requirement. When blur is off, set `surfaceAlpha = 0f` to keep the track and selection visible, and check for a backdrop inherited from the header. |
+| `GlassTransformPopup`, `GlassSecondaryPopup` | `null` may reuse the anchor's backdrop. Also check backdrops inherited from the button and header. With `GlassIconDropdownMenu`, check any explicit `secondaryBackdrop` too. |
+| `GlassSearchOverlay` | Explicitly pass `blurEnabled = blurActive`. Pass the same value to `glassSearchBarTransition` if you use it. Both default to `true`, independently of the page's `backdrop`. |
 
-**rc06 的 `glassPanel` 自定义 `fallback` 会替换默认裁切**：用 `Modifier.clip(shape).background(fill)`，`fill` 取不透明主题色。已有 `surface: @Composable (Shape) -> Modifier` 插槽时可用 `glassSurface(backdrop, GlassPopupDefaults.visuals())`。
-
-<a id="rows"></a>
-## 设置行与弹层分开选
-
-1. **设置行**：两代都优先用 `miuix-preference`，背景交给 `Card` 或 `GlassCard`。图标、说明和附加操作先用现有插槽。
-2. **OS4 采样表面**：核对目标版本 `.glass` 包的参数、宿主和回调。行内置或点击后打开的弹层都优先用对应的 `GlassDialog`、`GlassBottomSheet`、`GlassDropdownPreference` 等。关闭模糊时保留原组件。
-3. **缺少完整封装**：只组装缺失的部分。例如 rc06 缺少玻璃 Spinner，可用 `ArrowPreference` 打开 `GlassDialog`，内部放单选行。特殊布局或独立操作超出行的插槽能力时，再用基础控件。缺少玻璃材质或宿主时说明版本限制和可选方案。
-
-### 行内交互
-
-- **只读**：用 `BasicComponent(title = …, summary = …)`，由组件测量长文字和尾部控件。跳转箭头留给可操作的行。
-- **开关**：`SwitchPreference` 保留整行点击、滑块拖动和触觉反馈。rc06 的 `Switch(onCheckedChange = null)` 只展示状态。
-- **复选**：各项独立切换用 `CheckboxPreference`，传 `checked` 和 `onCheckedChange`。图标放 `startAction`，尾部复选框用 `checkboxLocation = CheckboxLocation.End`。基础 `Checkbox` 接收 `ToggleableState` 和 `onClick`。
-- **单选**：互斥选项共用一个选中 ID，父容器加 `Modifier.selectableGroup()`。每项由 `RadioButtonPreference` 统一处理点击和角色，外层只负责布局。再次选择当前项可关弹窗，保持原值。
-- **滑杆**：单值用 `SliderPreference`，区间用 `RangeSliderPreference`。用 `valueText` 显示数值，用 `onClick` 打开[精确输入弹窗](#scale)。
-- **选项变化**：用同一份可见列表计算 `selectedIndex` 和处理回调。空列表禁用入口并说明原因。旧值失效时提示重选，确认后写回稳定 ID。父选项关闭时保留从属项原值。
-
-### 带说明的单选
-
-短文本直接用 `GlassDropdownPreference`。逐项说明用 [SyncPolicy.kt](../assets/examples/SyncPolicy.kt)：`ArrowPreference` 打开 `GlassDialog`，`GlassCard` 中放单选组。长列表可改用 `GlassBottomSheet` 和限高的惰性列表。
-
-<a id="scale"></a>
-### 滑杆与精确输入
-
-[ScalePreference.kt](../assets/examples/ScalePreference.kt) 用 `SliderPreference` 显示百分比。设置 `onClick` 后自带箭头，点击打开输入框，`holdDownState` 保持按压反馈。调用方同步更新 `percent`，`page` 传[整页采样源](#sampling)。OS3 保留滑杆，弹窗、输入框和按钮换用 [普通组件](../assets/os3/SettingsShell.kt)。
-
-| 调节方式 | rc06 参数 |
-| --- | --- |
-| 连续 | `steps = 0` |
-| 等距分步 | `steps` 是两端之间的位置数。80%–110% 每次 1%，用 `steps = 29`。分步优先于磁吸。 |
-| 关键点磁吸 | `steps = 0`，配置 `keyPoints` 和 `magnetThreshold`。标记和触觉分别用 `showKeyPoints`、`hapticEffect`。 |
-
-`onValueChange` 更新预览。rc06 的 `onValueChangeFinished` 在拖动结束或取消、点击轨道、辅助功能调值后都可能触发。缩放示例保留最后一次预览，仅在值变化时提交。需要明确确认的设置先更新草稿，由确认按钮提交。
-
-<a id="dialogs"></a>
-## 弹层、输入和返回
-
-两个示例都依赖 [DialogFocus.kt](../assets/DialogFocus.kt) 和[返回宿主](setup.md#android)。复制到同一个包，入口常驻。放进惰性列表时，将弹窗和草稿移到页面层，让入口滚出视口后仍能完成操作。
-
-- **焦点**：打开时聚焦输入框或已选项。Tab 和 Shift+Tab 在可用控件间循环，Enter 激活按钮，Escape 关闭。将 `focus.background` 放在弹窗下方的页面容器上，根弹层宿主留在外面。退场完成后把焦点还给仍在页面中的入口。
-
-- **退场**：用 `show` 控制 Dialog 和 Sheet，关闭时把 `show` 设为 `false`，保留组合直到动画结束。退场期禁用操作，回调也检查最新状态。rc06 中途重新打开会取消退场，`onDismissFinished` 仅用于动画确实结束后的清理。
-- **材质**：玻璃弹窗负责采样。内部按需使用 `GlassCard`、`GlassTextField` 和 `GlassDialogButton`，设置行继续用 Preference。`WindowDialog` 由平台宿主承载；Android 使用独立窗口，Skiko 按宿主内分层处理，见[桌面窗口](optional.md#window)。
-- **草稿**：参考 [NameEditor](../assets/Settings.kt)，在稳定的页面作用域持有 `rememberTextFieldState` 和可恢复的编辑状态。只在主动打开时从已保存值初始化，重建时保留当前输入。取消、遮罩和返回共用放弃逻辑。同步提交先结束编辑再通知调用者；异步提交先锁定操作，成功再关闭，失败保留草稿供重试。
-- **短窗口**：rc06 弹窗限高，滚动由内容实现。[DialogFocus.Panel](../assets/DialogFocus.kt) 已处理纵向滚动和回弹。窗口较矮、键盘弹出或文本较长时，把正文和操作放在同一滚动区。预览可以截断，草稿保留全文。
-- **操作**：按钮通常等宽、间隔 `12.dp`，空间不足时纵排。玻璃按钮的取消操作用默认角色，确认用 `Primary`，破坏性操作用 `Destructive`，文字跟随内容色。
-- **底部面板**：`GlassBottomSheet` 的内容回调提供 `PaddingValues`，交给内容根或列表应用一次，以避开渐进模糊的头部。`OverlayBottomSheet` 的内容回调无参数。rc06 默认宿主已处理 IME。底部用 `WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)` 避让，居中面板保持左右对称。
-- **面板滚动**：正文接入[纵向回弹](layout.md#overscroll)。`GlassBottomSheet` 默认通过嵌套滚动跟踪正文与标题的重叠。面板内有 Pager 时，`scrollOffset` 可传当前页的像素偏移。允许下拉关闭时，保留面板的嵌套滚动与关闭手势。
-- **返回**：先收起输入法或最上层弹层，再退出详情。菜单跟随锚点，锚点消失时关闭。
-
-<a id="search"></a>
-## 搜索层（rc06）
-
-替换已有搜索层前，先核对四项行为。`GlassSearchOverlay` 内部持有输入，展开状态改变时清空查询，展开时请求焦点。符合需求就直接用；有差异时保留必要的业务控制，复用玻璃组件和材质。
-
-- **查询**：确认由组件还是页面持有。需要外部填词、恢复查询时，先查目标版本是否支持传入输入状态。
-- **焦点**：主动展开时聚焦输入框，收起后交还入口。从详情返回时，分别核对焦点和键盘是否按预期恢复。
-- **路由**：只让当前可见标签和路由接收搜索操作与返回。展开时屏蔽底页点击、焦点和读屏语义。
-- **退场**：需要保留结果到动画结束时，分开处理收起和清空。快速重开时保留新查询，取消上次清理。
-
-### 结果布局
-
-- 组件自带返回处理和 IME 避让。`horizontalInsetsModifier` 只作用于头部，结果列表单独应用相同的水平安全区和侧栏占位。
-- 将顶部安全区传给 `topInsets`，折叠胶囊的额外避让传给 `searchTopPadding`。内容回调只收到查询字符串。结果列表的顶部 `contentPadding` 为安全顶距 + 胶囊避让 + `GlassSearchOverlayDefaults.BarHeight` + 两倍 `GlassSearchOverlayDefaults.VerticalPadding`，底部按可见栏与安全区预留。
-- `scrollOffset` 返回结果列表的像素偏移，空列表返回 `0f`。让玻璃效果跟随[越界回弹](layout.md#overscroll)时，用结果列表的 `onOffsetChanged` 更新 `bouncePx`。`firstVisibleItemIndex == 0` 时返回 `firstVisibleItemScrollOffset - bouncePx`；首项滚出后保持已滚动状态。这样每行经过视口顶边时，搜索栏材质都保持稳定。
-- 查询变化时结果回顶。分别呈现初始内容、加载、无匹配、错误和结果列表。搜索框和顶栏转场共用[模糊开关](#fallback)。
+**Custom surfaces:** `glassPanel` clips to the resolved shape before applying `fallback`. Pass `fallback = Modifier.background(fill)` with an opaque theme color for `fill`. If you already have a `surface: @Composable (Shape) -> Modifier` slot, you can use `glassSurface(backdrop, GlassPopupDefaults.visuals())`.

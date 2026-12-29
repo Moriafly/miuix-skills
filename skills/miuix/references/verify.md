@@ -1,65 +1,89 @@
-# 版本核对与验收
+# Version and acceptance checks
 
-## 依据优先级
+<a id="version"></a>
+## Check the version in use
 
-1. **工程实际解析的制品**。检查 UI 模块、目标 variant、版本目录、锁文件和 `includeBuild` 替换。优先用 IDE 或匹配的源码包确认包名、重载、接收者、宿主和回调。
-2. **对应 tag 或 commit**。本技能示例基于 [v0.9.5-rc06](https://github.com/compose-miuix-ui/miuix/tree/v0.9.5-rc06)，可对照[应用示例](https://github.com/compose-miuix-ui/miuix/tree/v0.9.5-rc06/example/shared/src/commonMain/kotlin)和[中文指南](https://github.com/compose-miuix-ui/miuix/tree/v0.9.5-rc06/docs/zh_CN/guide)。[在线文档](https://compose-miuix-ui.github.io/miuix/zh_CN/)只用于查找。快照要对应到具体构建，例如 [853eaa33](https://github.com/compose-miuix-ui/miuix/tree/853eaa33cd23378ad3e1857cedb794f1c841fb89/example/shared/src/commonMain/kotlin) 的 `GlassActionBar`、`GlassNavigationRailDefaults.MinTopInset` 不在 rc06 中。
-3. **应用实践**。参考项目的组织方式。`AdaptiveTopAppBar`、`AppPageInsets`、`groupedCardItems` 都是应用内部实现，接入时优先复用目标项目的同类代码。
+1. **Identify the resolved artifacts.** Check the UI module and target variant, including the version catalog, lockfiles and `includeBuild` substitutions. Use your IDE or the matching source archive to confirm packages, overloads, receivers, hosts and callbacks.
+2. **Reuse the app’s structure.** Locate its theme, navigation host and inset handling. Examples show how to combine APIs. Helpers defined in a sample app are not library exports. Use the app’s equivalents or adapt the linked examples bundled with this skill.
+3. **Check what the release provides.** In both styles, prefer [Preference components](preferences.md#rows) for standard settings rows. For [OS4 surfaces that sample a backdrop](surfaces.md#sampling), check for a Glass wrapper first. Compose only the missing behavior. If the resolved version lacks a required material or host, explain the limitation.
 
-| 参考项目 | 主要文件 | 可借鉴的做法 |
-| --- | --- | --- |
-| miuix example | `App.kt`、`AppContent.kt`、`utils/PageUtils.kt`、`GlassPage.kt`、`component/GlassDialogDemo.kt`、`component/GroupedCardItems.kt` | 主题、布局、分层采样、弹层和拼接卡片。各栏独立切换样式是演示功能。 |
-| Mishka | `AppNavigation.kt`、`WindowSize.kt`、`AdaptiveTopAppBar.kt`、`NetworkSettingsScreen.kt`、`GroupedCardItems.kt` | 按剩余宽度拆主从页，拼接边逐缝补色。 |
-| LSPosed | `LSPosedApp.kt`、`NavigationRailMiuix.kt`、`GlassListMenu.kt`、`SettingsMiuix.kt` | 分离整页录制和菜单宿主，协调返回。 |
-| KernelSU Manager | `MainActivity.kt`、`NavigationRailMiuix.kt`、`ContentPadding.kt`、`ColorPaletteScreenMiuix.kt` | 布局时读取边距，侧栏动画期间固定离屏页边距，按场景选择分组间距。 |
+For a new project, use one compatible Miuix release across all modules. Before upgrading, review deprecations, module moves, platform requirements and local patches. The [versioned source links](#sources) are optional.
 
-新工程选满足需求的同版发布件。升级时核对弃用、模块迁移、平台门槛和已有补丁。非采样行先查 Preference；OS4 采样表面先查 Glass。只有缺少对应封装时才按[选型规则](surfaces.md#rows)组装，缺少材质或宿主时说明版本限制。
+<a id="upgrade"></a>
+## Upgrade to 0.9.5-rc07
 
-## 如何判断差异
-
-从用户入口追到状态、录制与绘制，再看关闭或重建后的行为。
-
-- **规则适用范围**：以目标版本的签名和实现为准。例如 rc06 的 `GlassSegmentedTabRow` 要求非空源，按[回退方式](surfaces.md#fallback)检查实际录制和绘制。
-- **应用实现**：对照用户可见的承诺。例如开关说明覆盖顶底栏，关闭后自定义底栏仍绘制模糊，就要检查该分支是否读取了偏好。
-- **产品或演示选择**：断点、底栏样式和演示组合以项目需求为准。指出具体影响后再判断是否需要修改。
-
-报告写明触发条件、源码位置、影响和建议，区分静态推断与运行时复现。
-
-## 按改动选择检查
-
-按工程说明用 Gradle wrapper 编译受影响的模块和目标。常见任务：Android `:app:compileDebugKotlin`，KMP Desktop `:shared:compileKotlinDesktop`，纯 JVM `:app:compileKotlin`。任务名和变体以工程为准。共享代码改动还要检查实际支持的 Android、iOS、Web 等目标。
-
-| 场景 | 操作与预期 |
+| Area | Migration steps |
 | --- | --- |
-| 接入 | 用生成的 Gradle 片段验证源集及消费模块访问 `Settings.mode`。两套模板都有 Preference，纯 OS3 仅用普通组件和 Blur。Android 另查 [AAR 编译门槛、合并清单和返回宿主](setup.md#android)。 |
-| 选型 | 检查开关、滑杆、复选和单选是否直接使用现成 Preference。OS4 逐一打开下拉、弹窗和面板，确认采用目标版本已有的 Glass 组件。双样式切回 OS3 时只创建普通组件、读取普通样式默认值。 |
-| 主题 | 重启后核对产品偏好。分别切换模糊和圆角，检查普通表面、自绘和可配置的玻璃形状。演示参数按约定重置。 |
-| Monet | 核对平台色与显式种子色。用同一种子色从 `TonalSpot` 的 2025 切到 `Rainbow`、`Cmf` 再切回，显示值依次为 2021、2026、2025。 |
-| Android 宿主 | 在主 Activity 和独立 Activity 打开名称弹窗，系统返回后重开。切换语言或旋转后，核对偏好、详情栈、草稿、触摸和键盘输入。混合 View 宿主检查 Insets 与 IME 回调。 |
-| 宽窄切换 | 反复跨过项目断点（模板为 600、840、1200.dp）。检查表单宽度、导航占位和标题与胶囊的间距。列表位置、选中详情和草稿得以保留；同区间重建后侧栏保留手动展开状态。 |
-| 安全区 | 测试横屏缺口与系统栏同侧、父层已消费部分或全部边距。相同剩余宽度应选相同栏位。切换手势/三键、IME、RTL、大字体和长译文，确保末项和保存操作可达。 |
-| 底栏与悬浮控件 | 逐一测试默认栏、自定义栏、FAB 和工具栏。滚动时关模糊，检查实色回退、选中项和手势。换组件库或切到侧栏，确认旧栏专用录制和折射停止。重新开启后核对采样范围。 |
-| OS3 模糊 | 开启模糊，让长列表滚过顶栏和贴底栏或悬浮栏。文字保持清晰，悬浮栏只模糊胶囊内部，切宽后顶栏仍有模糊效果。 |
-| OS4 玻璃 | 靠近栏边打开下拉、二级菜单、Dialog 和 Sheet。核对采样背景，排查重影和重复遮罩。关闭模糊后分段标签和弹层仍可操作，一次返回只关一层。 |
-| 设备能力 | 若覆盖 API 24–32，分别在该范围和 33+ 检查圆角与模糊。能力受限时显示禁用原因或隐藏入口，恢复后沿用各自偏好。 |
-| [顶栏折叠](layout.md#top-bar) | 普通竖屏首次进入时大标题展开，上滑收起，回到顶部继续下拉展开。分别试短列表和长列表，切换标签后各页保留原位置。 |
-| [自适应断点](layout.md#breakpoints) | 两侧安全区为零时，`600 × 720 dp`、`700 × 900 dp` 可展开；`600 × 719 dp`、`700 × 780 dp`、`840 × 1000 dp` 固定紧凑标题。分别在列表顶部和中途切宽再切回，检查标题与正文位置。 |
-| [详情返回](optional.md#back) | OS4 的玻璃按钮内显示 `28.dp` 的 `ChevronBackward`。核对操作名称、RTL 方向和点击范围。连续进入两层详情，点一次返回上一级。 |
-| [分组标题](groups.md#small-title) | 对照全宽列表和已有 `12.dp` 缩进的表单。默认行省略前置图标时，标题与行文字起边都距正文起边 `28.dp`，标题上下各 `8.dp`。隐藏空组时一并移除组间距。 |
-| [纵向越界](layout.md#overscroll) | 在列表首尾继续拖动，按住时观察位移，松手后正文回到原位。短内容也能回弹。反复拖动后检查滚动位置、顶栏材质和单次回弹效果。 |
-| 横向与嵌套滚动 | 在横向标签栏和工具行两端拖动，松手后再点选，顶栏高度保持稳定。搜索结果、弹窗和面板回弹时底页保持原位。启用下拉刷新或下拉关闭时检查手势交接。 |
-| 搜索 | 关模糊后展开，检查顶栏转场与首项避让。查询变化后回顶，区分加载、无匹配、失败和重试。切换路由、返回、快速重开，核对查询、焦点、键盘和退场内容。 |
-| 编辑 | 编辑中重建恢复草稿。分别用取消、遮罩、返回关闭，重开同一项显示已保存值。检查短窗口、IME 和退场中重新打开。 |
-| 提交 | 连点保存只提交一次；取消后即使在退场期间点击保存，也保留原值。失败可重试，失效选项待重选后写回。破坏性操作说明后果并使用对应角色。 |
-| 交互与无障碍 | 用触控、键盘和读屏核对名称、角色、当前值与禁用状态。开关支持拖动；每次单选只选中一项，复选可独立切换。装饰图标从朗读内容中略去。 |
-| 弹窗焦点 | Tab 和 Shift+Tab 循环并跳过禁用按钮。Enter 激活当前按钮，Escape 关闭并还原焦点。退场时再按返回，底页保持原位。 |
-| 滑杆 | 分别验证等距分步、关键点磁吸、拖动中断和辅助功能调值。精确输入覆盖上下限、越界、空值、取消和重建。 |
-| 拼接卡片 | 空组连同标题消失。测试单行、双行、多行、过滤首尾和展开收起。组 ID 和行 ID 含冒号时键仍唯一。慢滚过模糊带检查横线、补色外溢和半透明层重叠。 |
-| 导航 | 过滤或重排标签后，测试快捷方式与深链目标可见、隐藏及空列表。由快捷方式进入详情再重建，保留详情；再次发送同一入口时响应新请求。快速切换时指示器连续，各页滚动位置独立。 |
-| [导航转场圆角](optional.md#nav-corners) | 打开详情，滑动返回并中途取消，观察页面前缘。手机和宽屏全屏单栏跟随系统圆角，半径为零时保持直角。小窗、分屏和多栏内的独立窗格用直角，转场限制在各自边界内。切回全屏后核对圆角、当前详情和返回路径。 |
-| 多栈与退场 | 两个标签打开同一记录，分别编辑并切换，草稿各自恢复。用不同模块的同名路由做同帧替换，核对退场期间的保存键。 |
-| 嵌套返回 | 隐藏标签停在详情、当前标签停在根页。分别测试系统返回和内容区滑动，只有当前栈响应；取消手势保留原栈，提交只退一层。 |
-| [图标风格](optional.md#icon-style) | 按实际尺寸比较同组图标的轮廓和字重。底栏、侧栏的导航项优先用填充图标，其他操作优先用描边图标。逐项点选，再切换宽窄布局，核对图标与标签是否对应。 |
-| 图标与窗口 | 核对图标操作名称、明暗和 RTL。JVM 测试拖动、最大化、全屏；分别从父窗口和独立子窗口打开弹窗和菜单，确认各自承载。Linux 回退时只显示系统标题栏。 |
+| Dependencies and [symbols](optional.md#symbols) | Align all Miuix module versions. Declare `material3-window-size-class` directly if used. Update renamed/removed symbols: `BankCards` → `BankCardFill`, `BookmarkSelected` → `BookmarkFill`, `SelfieLine1` → `Selfie`, `WeatherForecastPlay` → `StartFill`, `Flashlight` → `FlashlightFill` (if filled), and replace removed `FingerprintFacePassword` (e.g. `Fingerprint`). |
+| [Smooth corners](theme.md#corners) | `GlassShape` now takes `extension` instead of `smoothing`; check positional arguments too (`1f` means circular arcs, default `1.1f` gives smooth corners). A custom `glassPanel` fallback is already clipped, so supply only the fill color. |
+| [Top app bar and navigation rail](layout.md#top-bar) | In manual layouts, share `MinTopInset` to align the top buttons, collapsed capsule and search area. For the expanded navigation rail, use the larger of the bottom margin and the bottom safe inset. |
+| [Bottom bar](layout.md#bottom-bar) | On standalone pages, prefer the default bottom spacing. Pass the current destination to `GlassNavigationBar`. Handle `GlassActionBar` commands separately so they keep the navigation selection intact. |
+| [Glass dropdown](preferences.md#dropdown) | Use `DropdownEntry` for grouping and `DropdownItem` for descriptions, icons and disabling individual items. Set `collapseOnSelection = true` when several groups share one selection. |
+| [ColorPalette](preferences.md#colors) | Remove `indicatorRadius` arguments. The selection ring scales automatically with the selected swatch and cannot be hidden. |
+| [Search](overlays.md#search) | Use `queryState` to read or set the query. Expansion clears the field. Store history separately and restore it on user request, not as soon as expansion starts. |
+| [Back navigation](navigation.md#back) | A pop commits Back. During the gesture and the spring back after cancellation, the underlying page stays at `STARTED` or below. After a pop, the new top page can reach `RESUMED` before the animation ends. |
 
-性能变更用相同数据和操作比较组合、测量与帧耗时。交付时区分编译、渲染、交互和真机结果，列出未覆盖的目标。
+## Assess differences
+
+Trace the user action from its entry point through state, recording and drawing. Then check what happens after dismissal or recreation.
+
+- **API constraints:** Use the target version's signatures and implementation. For example, `GlassSegmentedTabRow` requires a non-null backdrop. Check what actually gets recorded and drawn against the [fallback rules](surfaces.md#fallback).
+- **App behavior:** Compare the behavior with what the UI promises. If a toggle says it controls both bars but a custom bottom bar still draws blur when the toggle is off, check whether that branch reads the preference.
+- **Design choices:** Judge breakpoints, bottom bar styles and component combinations against the project’s requirements. Describe the concrete impact before deciding whether to change anything.
+
+For each finding, report the trigger, source location, impact and recommendation. Separate static findings from behavior reproduced at runtime.
+
+## Choose checks for the change
+
+Follow the project's instructions and use its Gradle wrapper to compile the affected modules and targets. Common tasks include `:app:compileDebugKotlin` for Android, `:shared:compileKotlinDesktop` for KMP Desktop and `:app:compileKotlin` for JVM-only projects. Use the project's actual task names and variants. For shared code changes, also check the Android, iOS, Web and other targets the project supports.
+
+| Scenario | Actions and expected results |
+| --- | --- |
+| Integration | Use the generated Gradle snippet to check the source sets and confirm that a consuming module can access `Settings.mode`. Both starters include Preference. The OS3-only starter uses plain components and Blur. On Android, also check the [AAR compile SDK requirement, merged manifest and Back host](setup.md#android). |
+| Component choice | Check that switch, slider, checkbox, radio and navigation rows prefer Preference components. In OS3, verify secondary or header switches use `TabRowWithContour` while primary category strips use `TabRow`. For OS4 tab rows (`GlassSegmentedTabRow`, `GlassScrollableTabRow`, or `GlassTabRow`), dropdowns, dialogs, sheets and menus, verify the screen uses the target version's Glass components. When switching back to OS3 in a dual-style app, create only plain components. Preserve selections, list positions and input drafts through the switch. |
+| Theme | In apps with persistent storage, change two fields in quick succession, wait for the asynchronous writes, restart and check both values. Toggle blur and smooth corners separately. Check plain surfaces, custom drawing and configurable glass shapes. Preview-only changes must leave saved preferences intact. |
+| Monet | Check platform colors and explicit seed colors. With the same seed, start at `TonalSpot` 2025, switch to `Rainbow`, then `Cmf`, then back to `TonalSpot`. The displayed values should be 2021, 2026 and 2025 respectively. |
+| Android host | Open the name dialog through the app's actual entry point, use system Back and reopen it. Set the app and system to opposite light and dark modes and check that the system bar icons are legible. After changing the language or rotating, check preferences, the detail back stack, drafts, touch and keyboard input. In mixed View/Compose hosts, check insets and IME callbacks. |
+| Resizing | Vary the window shape. In adaptive mode, cross `600.dp` of usable width, then `840.dp` and `1200.dp` of parent width. The last threshold controls rail expansion. Check form width, navigation space, and title clearance. Preserve list position, selection, and drafts. Recreate within the same OS4 width range and check both manual rail states. |
+| Insets | Test a landscape cutout on the same side as a system bar, and parents that consume some or all insets. Check the dimensions supplied by the parent and the window shape before checking the remaining width. Moving inset consumption for one edge between layers should leave the total space reserved on that edge unchanged. Test gesture and three-button navigation, the IME, RTL, large text and long translations. The last item and Save action must stay reachable. |
+| Bottom bars and floating controls | Test the default bar, custom bar, FAB and toolbar separately. Turn off blur while scrolling and check the component’s fallback, selection, and gestures. Tap to switch tabs in a pager-backed bar and verify the indicator starts moving on the tap frame; verify any `trailingAction` glass button matches the bar's material and floating shadow. Switch component libraries or switch to a navigation rail. Recording and refraction specific to the old bar should stop. Re-enable blur and check the sampling bounds. |
+| [Top app bar actions](optional.md#top-bar-actions) | Measure between button bounds, not glyphs: OS3 `0.dp`, OS4 `8.dp`. Scroll and toggle blur. The gap stays fixed. Hide the last of two actions. The remaining button takes its place, preserving the bar’s default end inset and the full touch target. |
+| Contextual actions | When selection mode replaces the bottom bar, check the action bar and any alternate top app bar buttons. Leaving selection mode should reveal the original tab. Switch modes rapidly and check that only the active controls respond. |
+| Grouped dropdowns | Select a standard color scheme and then a dynamic color. Check that the selections are mutually exclusive and the menu collapses. For independent multi-select groups, test successive selections, disabled items and empty groups. Tap the underlying page immediately after closing the menu. The current page should handle the new touch. |
+| OS3 blur | Enable blur and scroll a long list behind the top app bar and a docked or floating bottom bar. Text stays sharp, a floating bar blurs only inside the capsule, and the top app bar stays blurred after widening the window. |
+| OS4 glass | Open a dropdown, submenu, Dialog and Sheet near a bar edge. Check the sampled background for ghosting and duplicate scrims. In `GlassBottomSheet`, check that header `GlassIconButton` controls keep `28.dp` icons and full touch targets, show a glass surface, shadow, and bloom stroke only on scroll when `progressiveBlur = true`, and stay resting without a glass surface, shadow, or bloom stroke when `progressiveBlur = false`. With blur off, segmented tabs and overlays should still work. Each Back action dismisses only one layer. |
+| Device capabilities | If the app supports API 24–32, check smooth corners and blur on both API 24–32 and 33+. When a capability is unavailable, explain why the control is disabled or hide the entry point. Reapply each preference when support returns. |
+| [Collapsing top app bar](layout.md#top-bar) | On first entry in standard portrait mode, the large title starts expanded. Swipe up to collapse it, then return to the top and pull down further to expand it. Try short and long lists. Each page keeps its position across tab switches. |
+| [Adaptive breakpoints](layout.md#breakpoints) | With zero insets on both sides, `600 × 720 dp` and `700 × 900 dp` allow expansion. `600 × 719 dp`, `700 × 780 dp` and `840 × 1000 dp` keep the title compact. Widen the window and switch back, both at the top of the list and partway down. Check the title and content positions. |
+| [Back from details](optional.md#back) | The OS4 glass button shows a `28.dp` `ChevronBackward`. Check the action name, RTL direction and touch target. Open two levels of detail, then tap Back once to go up one level. |
+| [Group headings](groups.md#small-title) | Compare a full-width list with a form that already has `12.dp` of inset. With default row padding and no leading content, the heading and row text both start `28.dp` from the content's leading edge. The heading has `8.dp` above and below it. Hiding an empty group also removes its inter-group spacing. |
+| [Vertical overscroll](layout.md#overscroll) | Drag past both ends of the list. Observe the displacement while holding, then release and check that the content returns to its original position. Short content should overscroll too. After repeated drags, check the scroll position, top app bar material and that there's only one overscroll effect. |
+| Horizontal and nested scrolling | Drag past both ends of horizontal tab bars and tool rows, release, then tap an item. The top app bar height stays stable. The underlying page stays put when search results, dialogs or sheets overscroll. Check gesture handoff with pull-to-refresh or swipe-to-dismiss enabled. |
+| [Cross-axis interception](layout.md#pager) | Swipe horizontally during a vertical fling and again during Miuix rebound. Before the next page settles, start a vertical drag on its visible portion. Verify the page was still moving horizontally and its list moved on the first drag. Reverse direction during a snap. Check horizontal children, Shift+wheel, trackpad and accessibility paging separately. |
+| [Paging mode and interruptions](layout.md#pager) | Switch to native paging and swipe both ways. If the choice is saved, restart and check it. In each mode, open an overlay during a snap. Neither swiping nor tapping a tab behind it should change pages. Dismiss it. Check that the expected tab is aligned at zero offset, only that tab handles actions, and both taps and swipes work again. |
+| Search | When using a finite `scrollMaterialThreshold`, verify the search bar and cancel button rest as flat solid pills before scrolling and stay at rest while overscrolling an empty results page. Verify page fade and top app bar foreground transition stay synchronized, with any outer bottom bar or navigation rail staying mounted and steady. With blur off, expand search and check the top app bar transition and clearance above the first item. Type, collapse and reopen. Check that the query clears and that tapping a history item restores it. Return to the top on query changes. Distinguish loading, no matches, failure and retry. Select different records with the same title and check the result IDs. Reopen quickly and check input isolation from the underlying page, focus and content during exit. |
+| Editing | Recreate the page mid-edit and check that the draft returns. Dismiss with Cancel, the scrim and Back in separate runs. Reopening the same item should show the saved value. Test short windows, the IME and reopening during exit. |
+| Submission | Repeated taps on Save should submit only once. After cancellation, even tapping Save during exit must leave the original value intact. Allow retries on failure. If an option is no longer valid, require a new selection before writing it back. For destructive actions, explain the consequences and use the corresponding role. |
+| Interaction and accessibility | Use touch, a keyboard and a screen reader to check names, roles, current values and disabled states. Switches support dragging. Radio groups allow only one selection at a time and checkboxes toggle independently. Screen readers should skip decorative icons. |
+| Dialog focus | Tab and Shift+Tab cycle through controls and skip disabled buttons. Enter activates the focused button. Escape dismisses the dialog and restores focus. After touch dismissal, verify non-input trigger buttons return to their clean resting appearance while text-input dialogs focus the field on open. Press Back again during exit and check that the underlying page stays put. Filter out or remove the original trigger before dismissal. Focus should move to a persistent target. |
+| Sliders | Test evenly spaced steps, snapping to key points, interrupted drags and accessibility adjustments separately. For precise input, test both bounds, out-of-range values, empty input, cancellation and recreation. |
+| Joined cards | Empty groups disappear along with their headings. Test one, two and multiple rows, filtering out the first and last rows, and expanding and collapsing. Keys must stay unique when group and row IDs contain colons. Scroll slowly through the blurred area and check for horizontal lines, seam fill spilling outside the cards and overlapping translucent layers. |
+| Navigation | After filtering or reordering tabs, test shortcuts and deep links with visible targets, hidden targets and an empty list. Open a detail page from a shortcut and recreate the host. The detail page should remain open. Send the same shortcut again and check that the app handles the new request. During rapid tab switches, the indicator moves continuously and each page keeps its own scroll position. |
+| [Navigation transition corners](navigation.md#nav-corners) | Open a detail page, swipe back and cancel midway. Watch the page's leading edge. Full-screen single-pane layouts on phones and wide screens follow the system corner radius, with square corners at zero. Freeform windows, split-screen windows and individual panes in multi-pane layouts use square corners and confine transitions to their own bounds. Return to full screen and check the corners, current detail and Back path. |
+| Multiple stacks and exit | Open the same record in two tabs and switch between them. Each tab should restore its own state. Repeated taps on Back on the outgoing page should pop only one level. An exiting page can't open another child page. When popping a page that clears its data on the first frame, verify the outgoing page renders a steady, non-interactive snapshot through the exit animation. Switch tabs immediately after a pop, return and reopen the record. Check the new page's state. Replace a route with a same-named route from another module in the same frame and check the state-saving keys. |
+| Nested back handling | Keep the outer stack at its root and a hidden tab on a detail page. At the active tab’s root, system Back goes to the outer host and leaves the hidden stack intact. Then open a detail page in the active tab. Test system Back and the enabled in-page swipe separately. Cancel past halfway: neither stack changes and the underlying page stays at `STARTED` or below. Commit: only the active stack pops one level and its new top page accepts input. |
+| [Icon style](optional.md#icon-style) | Compare the silhouettes and weights of icons in each group at their actual size. Prefer filled icons for navigation items in bottom bars and navigation rails, and outline icons for other actions. Tap each item, then switch between narrow and wide layouts. Check that icons still match their labels. |
+| Icons and windows | Check icon action names, light and dark modes and RTL. On JVM, test dragging, maximizing and full screen. Open dialogs and menus from both the parent window and a standalone child window. Each window should host its own overlays. With default decorations, the Linux fallback should show only the system title bar. |
+
+For performance changes, compare composition, measurement and frame times using the same data and actions. Report compilation, rendering, interaction and physical-device results separately, and list the targets you didn't cover.
+
+<a id="sources"></a>
+## Optional: check the upstream sources
+
+The instructions and Kotlin examples are included in the skill. The links below point to Miuix [v0.9.5-rc07](https://github.com/compose-miuix-ui/miuix/tree/v0.9.5-rc07) ([fd21be92](https://github.com/compose-miuix-ui/miuix/commit/fd21be92e00c385788c02f24e6f3eb75209f5a6f)), not the installed files. If the app resolves another version, compare against its tag or commit instead of `main`.
+
+- **Build and compatibility:** [Version catalog](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/gradle/libs.versions.toml), [Setup](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/docs/guide/getting-started.md)
+- **Icons and desktop:** [Symbol icons](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/docs/guide/icons.md), [Window integration and ProGuard](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/docs/guide/miuix-window.md)
+- **Navigation and layout:** [Navigation hierarchy and bar placement](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/example/shared/src/commonMain/kotlin/AppContent.kt), [Insets and top app bars](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/example/shared/src/commonMain/kotlin/utils/PageUtils.kt)
+- **Pager gestures:** [Modes and input support](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/docs/guide/utils.md), [Gesture handling and nested scrolling](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/utils/PagerGestureUtils.kt)
+- **Materials and lists:** [Settings and blur](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/example/shared/src/commonMain/kotlin/SettingsPage.kt), [Glass surfaces](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/example/shared/src/commonMain/kotlin/GlassPage.kt), [Joined cards and seams](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc07/example/shared/src/commonMain/kotlin/component/GroupedCardItems.kt)

@@ -1,120 +1,64 @@
-# 可选模块：导航、符号图标与桌面窗口
+# Symbol icons and desktop windows
 
-- [miuix-nav：详情栈、恢复与返回](#nav)
-- [miuix-icons-symbol：查找图标并接入栏位](#symbols)
-- [miuix-window：桌面宿主与标题栏](#window)
+See [Icon styles](#icon-style), [Top app bar actions](#top-bar-actions), [Back buttons](#back), or [Desktop hosts](#window). You can add [navigation and back stacks](navigation.md#nav) separately.
 
-以下示例基于 `0.9.5-rc06`。`miuixVersion` 与主库同版。依赖片段使用 KMP 坐标，纯 Android 和纯 JVM 分别给 Miuix 模块名加 `-android` 和 `-desktop`，见[平台选择](setup.md)。
-
-<a id="nav"></a>
-## miuix-nav：详情栈、恢复与返回
-
-只换 UI 时沿用已有导航。需要 Miuix 转场和返回栈时再加 `miuix-nav`。同一导航宿主的 `NavKey`、`NavDisplay` 和控制器统一使用 Miuix 的实现，注意与 AndroidX Navigation 3 的同名类型区分。
-
-在定义路由的模块应用 `id("org.jetbrains.kotlin.plugin.serialization")`，版本与 Kotlin 一致。在 `commonMain.dependencies` 或单平台模块的 `dependencies` 添加：
-
-```kotlin
-implementation("top.yukonga.miuix.kmp:miuix-nav:$miuixVersion")
-implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:$serializationVersion")
-```
-
-rc06 的 `rememberNavController` 和 `entry` 使用 JVM 21 内联字节码。Android 和 Desktop 模块可用 `kotlin { jvmToolchain(21) }`，显式配置过的 Java 和 Kotlin 编译目标也要对齐。运行 Gradle 的 JDK 和输出字节码版本是两项设置。
-
-上游使用 Kotlin `2.5.0`、`serializationVersion = "1.13.0"` 和 `androidx.activity:activity-compose:1.13.0`。直接调用返回 API 时加 `androidx.navigationevent:navigationevent-compose:1.2.0`，见[宿主要求](setup.md#android)。
-
-### 从列表打开一条记录
-
-复制 [NotesHost.kt](../assets/examples/NotesHost.kt)，在主题内调用 `NotesHost`，按[导航宿主的范围](#nav-corners)传入 `fullScreen`。全屏时让导航宿主铺满窗口，由页面内容处理系统边距。宿主持有返回栈，页面只接收数据和点击回调。
-
-- `entry` 是构建器成员。已有 `rememberNavBackStack<NotesRoute>(NotesRoute.ListPage)` 时，直接传给 `NavDisplay(backStack = stack)`。控制器在根页调用 `pop()` 返回 `false`；手动出栈前检查 `stack.size > 1`。
-- 显式指定路由父类型 `NotesRoute`，父类型和子类均标 `@Serializable`。仅从 `ListPage` 推断类型可能选错序列化器，直到保存详情栈时才报错。路由只存 ID 等可恢复参数。
-- 在支持状态保存的宿主中，重建后沿用恢复的栈和根页。`remember { navBackStackOf(...) }` 只跨重组保留栈；需要重建恢复时用 `rememberNavBackStack` 或 `rememberNavController`。
-- `contentKey` 默认是路由值。不同页面的键及其 `toString()` 在当前栈和仍在退场的页面间都要唯一，重建后保持稳定。例如两个模块的 `Card(3)` 会生成相同字符串，可分别用 `entry<Feed.Card>(contentKey = { "feed:${it.id}" })` 和 `"library:${it.id}"`。同一记录允许多开时，在点击时生成可序列化的实例 ID 并放进路由。
-
-<a id="nav-corners"></a>
-### 导航转场圆角
-
-按 `NavDisplay` 的实际边界选择 `NavDisplayEffects.cornerClipRadius`。这里的全屏指导航宿主铺满屏幕，状态栏和导航栏可以保持可见。rc06 默认开启 `enableCornerClip`，半径为 `0.dp`。普通滑动转场沿用 `Leading`，只在页面移动时裁剪前缘。
-
-| 导航宿主 | 半径 | 判断依据 |
-| --- | --- | --- |
-| 全屏单栏，含宽屏单栏 | `rememberNavSystemCornerRadius()` | 页面背景延伸到屏幕边缘，正文可单独限宽 |
-| 小窗、系统分屏 | `0.dp` | Activity 处于多窗口模式，转场以应用窗口为界 |
-| 双栏或多栏中的独立窗格、占位侧栏旁的内容区 | `0.dp` | 用 `clipToBounds()` 将转场限制在各自的窗格内 |
-
-**Android**：在 Activity 的 `setContent` 中读取 `LocalConfiguration.current`，让窗口配置变化触发重组，再读取 `isInMultiWindowMode`（API 24 起）。下面的 `inPane` 由布局决定，导航宿主只占一个窗格时为 `true`：
-
-```kotlin
-LocalConfiguration.current
-NotesHost(fullScreen = !isInMultiWindowMode && !inPane)
-```
-
-**KMP**：由 Android 宿主把多窗口状态传给共享界面。需要从父布局判断 `inPane` 时，在导航宿主的 `BoxWithConstraints(Modifier.fillMaxSize())` 中比较 `IntSize(constraints.maxWidth, constraints.maxHeight)` 与 `LocalWindowInfo.current.containerSize`。两者都用像素，在给正文添加边距前测量。尺寸相同表示宿主铺满应用窗口，是否全屏还取决于多窗口状态。
-
-**半径与返回栈**：`rememberNavSystemCornerRadius()` 在 Android 12 及以上优先读取屏幕左下角半径。较早版本或读不到有效半径时改查系统资源，最终回退到 `0.dp`。[NotesHost.kt](../assets/examples/NotesHost.kt) 只用半径作为 `NavDisplayEffects` 的缓存键。切换布局时保持导航宿主的组合位置，让控制器继续持有返回栈。参考上游 `AppContent.kt` 与 `AdaptiveUtils.android.kt`。
-
-<a id="tabs"></a>
-### 动态标签与外部入口
-
-- **固定标签**：顺序和成员固定时，可像模板一样保存下标。
-- **动态标签**：用稳定 ID 标识选中项、快捷方式目标、深链目标和每页状态。底栏、侧栏和 Pager 共用同一份可见列表。显示时由 ID 求下标，点击或滑动结束后由下标取回 ID。
-- **列表变化**：例如 `[首页, 模块, 仓库, 设置]` 隐藏“模块”后，“仓库”从下标 2 变为 1。此时按 ID 重新定位。目标已隐藏时，按产品约定回到可见根页或给出提示；列表为空时只显示空态。
-- **Android 入口**：首次启动时处理一次启动 `Intent`，宿主重建时优先恢复已有栈。`LaunchedEffect(Unit)` 会随宿主重建再次执行，因此要单独区分首次启动和恢复。每次收到新 `Intent` 都按导航约定处理，包括用户再次打开同一目标。
-
-### 返回与页面状态
-
-- **系统返回**：Android 用提供 NavigationEvent 分发器的 `ComponentActivity`。上游在 `application` 启用 `android:enableOnBackInvokedCallback="true"`。栈深大于 1 时，由 `NavDisplay` 统一处理该栈的预测返回。提交时调用 `onBack`，控制器默认执行 `pop()`；取消时保留原栈。
-- **页面内滑动**：给详情 `entry` 传 `swipeDismiss = NavSwipeDirection.LeftToRight`（`.nav.transition` 包），RTL 用 `RightToLeft`。rc06 取消回弹时下层页面可能短暂进入 `RESUMED`，以实际出栈为准。
-- **页面状态**：在 `entry` 内获取 ViewModel。页面被覆盖时保留，出栈清理后释放；进程重建时按 ID 重载数据。小型 UI 状态用 `rememberSaveable`。
-- **独立历史**：在标签分支外持有各自的栈和 `val pages = rememberSaveableStateHolder()`。仅组合当前标签时，用 `pages.SaveableStateProvider(tabId) { … }` 包住整个 `NavDisplay`。两个标签即使都打开 `Detail(42)`，也各有一份可恢复草稿。需要常驻的 ViewModel 由稳定的父级持有，或保留各标签宿主。
-- **返回归属**：rc06 根据外层 entry 的交互状态分发返回。Pager 同时组合多页时，只启用选中标签的返回分发器；当前内栈到根后交还外层。
-- **嵌套滑动**：系统返回和内容区滑动分开验证。内外层都能滑动关闭且内容未消费位移时，rc06 外层优先。需要内层优先时，将内栈放在外层根 entry，或在宿主路由设置 `entry(swipeDismiss = NavSwipeDirection.None)`。宽屏常驻侧栏放在宿主外，切换窗格时[移动整个宿主](layout.md)。
+The examples use `0.9.5-rc07`. Keep `miuixVersion` in sync with the main library. The coordinates below are for KMP. For Android-only and JVM-only projects, append `-android` and `-desktop`, respectively, to the Miuix module name. See [Platform selection](setup.md).
 
 <a id="symbols"></a>
-## miuix-icons-symbol：查找图标并接入栏位
+## miuix-icons-symbol: find icons and use them in bars
 
-添加 `implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:$miuixVersion")`。在上游图标浏览器或 IDE 的 `.icon.symbol` 包确认名称，导入 `MiuixIcons` 和所用的扩展属性。`MiuixIcons.Symbol.Search` 的类型是 `VariableSymbol`。
+Add `implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:$miuixVersion")`. Check the resolved library’s `top.yukonga.miuix.kmp.icon.symbol` package for available names. Import `MiuixIcons` from `top.yukonga.miuix.kmp.icon` and the extension property for each symbol. For example, importing `Search` makes `MiuixIcons.Symbol.Search` available as a `VariableSymbol`.
 
-- `Icon` 默认跟随 `LocalContentColor`，保留原色传 `tint = Color.Unspecified`。RTL 仅镜像返回等方向性图标。独立图标按钮要有本地化操作名称；父控件已有名称或图标纯装饰时才用 `contentDescription = null`。
-- 直接绘制用 `.symbol.Symbol`，字重范围为 `150f..700f`。省略 `tint` 时优先使用图标内置色，缺少内置色时回退到黑色。暗色界面显式指定颜色。
-- 需要 `ImageVector` 时调用 `toImageVector()`，图标或字重可变时将它们作为 `remember` 的键。连续调整字重时直接用 `Symbol`。
+- `Icon` uses `LocalContentColor` by default. Pass `tint = Color.Unspecified` to keep the original colors. In RTL, mirror only directional icons such as Back. Give standalone icon buttons a localized action label. Use `contentDescription = null` only if the parent control already has a label or the icon is purely decorative.
+- To draw a symbol directly, use `.symbol.Symbol` with a weight in `150f..700f`. If you omit `tint`, it uses the icon's built-in color or falls back to black. Specify a color explicitly in dark UIs.
+- If you need an `ImageVector`, call `toImageVector()`. Use the icon and weight as `remember` keys if they can change. For continuous weight changes, use `Symbol` directly.
 
 <a id="icon-style"></a>
-### 按位置选填充或描边
+### Choose filled or outlined icons by purpose
 
-OS3 和 OS4 都按用途选图标。例如“设置”作为底栏或侧栏的页面入口时用 `AppSettings`，作为顶栏操作时用 `Settings`。
+For both OS3 and OS4, first distinguish [destinations from actions](navigation.md#tabs). For example, use `AppSettings` for Settings as a persistent destination in a bottom bar or navigation rail, and `Settings` for a top app bar action. These are design recommendations.
 
-| 位置 | 优先风格 | rc06 示例 |
+| Purpose | Preferred style | Examples |
 | --- | --- | --- |
-| 底栏、悬浮底栏和侧栏的导航项 | 填充（fill） | 首页 `HomeScreen`、资料 `Profile`、笔记 `NotesFill`、设置 `AppSettings` |
-| 顶栏、工具栏、设置行、菜单、弹窗和底部面板的操作 | 描边（outline） | 设置 `Settings`、搜索 `Search`、手动输入 `Edit`、OS4 返回 `ChevronBackward` |
+| Navigation destinations in bottom bars, floating bottom bars, and navigation rails | Filled | Home `HomeScreen`, Profile `Profile`, Notes `NotesFill`, Settings `AppSettings` |
+| Bottom bar actions during multi-selection and icons in top app bars, toolbars, preference rows, menus, dialogs, and bottom sheets | Outlined | Settings `Settings`, Search `Search`, Manual entry `Edit`, OS4 Back `ChevronBackward` |
 
-- **同组图标**：先按操作含义选符号，再按实际显示尺寸比较轮廓和字重。`AppSettings` 和 `Keyboard` 都是填充图标。与 `Scan`、`Image` 并列的“手动输入”可用描边的 `Edit`。某项缺少对应变体时，优先保留原意，再为整组选择风格相近的图标。
-- **选中状态**：优先用栏组件的指示器和颜色区分选中项。需要用图形表示状态时，为同一操作配对选中和未选中的图标。
-- **宽窄切换**：[共享模板](../assets/Settings.kt)给底栏和侧栏提供同一组图标。OS3 将 `ImageVector` 传给各导航项，见 [NavigationIcons.kt](../assets/examples/NavigationIcons.kt)。OS4 用 `GlassNavigationItem`，见 [OS4 模板](../assets/os4/SettingsShell.kt)。
+- **Icon groups:** Choose symbols for what the actions mean, then compare their outlines and weights at the actual display size. Both `AppSettings` and `Keyboard` are filled. For Manual entry alongside `Scan` and `Image`, you can use the outlined `Edit`. If an icon lacks a matching variant, preserve its meaning first, then choose visually similar icons for the group. When outlined symbols with full-bleed frames (such as `Image`) look heavier than open-contour neighbors, place them in a uniform centered slot and adjust their draw size or `Symbol` weight slightly for optical balance.
+- **Selection:** Prefer the bar's indicator and colors to show selection. If the icon itself needs to convey state, pair selected and unselected icons for the same action.
+- **Switching between narrow and wide layouts:** The [shared starter](../assets/Settings.kt) uses the same icons for the bottom bar and navigation rail. OS3 passes an `ImageVector` to each navigation item, as in [NavigationIcons.kt](../assets/examples/NavigationIcons.kt). OS4 uses `GlassNavigationItem`, as in the [OS4 starter](../assets/os4/SettingsShell.kt).
+
+<a id="top-bar-actions"></a>
+### Space adjacent top app bar buttons
+
+Choose spacing by button type. Keep it constant as the page scrolls or blur changes. Size the icons, not the touch targets.
+
+- **OS3:** Place `IconButton` controls directly in `TopAppBar.actions`. The borderless buttons already leave space around the `24.dp` icons. See [NotesActions](../assets/examples/NavigationIcons.kt).
+- **OS4:** In `GlassTopAppBar.actions` and `alternateActions`, use `Row(horizontalArrangement = Arrangement.spacedBy(8.dp))` to separate adjacent `GlassIconButton` controls. Keep the gap when the glass fades out. Size the icons to `28.dp`. See [GlassNotesActions](../assets/examples/GlassNavigation.kt).
+
+When sharing actions across styles, add the gap only in the glass branch. Spacing between buttons preserves the bar’s end inset, even with just one action. [Bottom sheet header actions](overlays.md#dialogs) follow the same per-style button and icon sizing: `IconButton` with `24.dp` icons in OS3 and `GlassIconButton` with `28.dp` icons in OS4.
 
 <a id="back"></a>
-### 详情页返回按钮
+### Back buttons on detail pages
 
-- **OS3**：在 `TopAppBar` 中传 `navigationIcon = { GoBack(onBack) }`。[GoBack](../assets/examples/NavigationIcons.kt) 用 `IconButton` 和 `MiuixIcons.Symbol.Back`。
-- **OS4**：在 `GlassTopAppBar` 中传 `navigationIcon = { GlassBackButton("返回", onBack) }`。[GlassBackButton](../assets/examples/GlassNavigation.kt) 用 `GlassIconButton` 继承顶栏材质和按钮直径。按上游 `GlassPage.kt` 示例，将内部的 `ChevronBackward` 设为 `28.dp`，保留整个按钮的点击范围。
-- **方向与语义**：RTL 下水平镜像返回图标一次。资源自带镜像时沿用资源行为。操作名称用本地化文本，如“返回”或“取消导入”。按钮和系统返回共用页面退出逻辑，根页按导航层级决定是否显示返回按钮。
+- **OS3:** Pass `navigationIcon = { GoBack(onBack) }` to `TopAppBar`. [GoBack](../assets/examples/NavigationIcons.kt) uses `IconButton` and `MiuixIcons.Symbol.Back`.
+- **OS4:** Pass `navigationIcon = { GlassBackButton("Back", onBack) }` to `GlassTopAppBar`. [GlassBackButton](../assets/examples/GlassNavigation.kt) uses `GlassIconButton` to inherit the bar’s material and button diameter. Size only the inner `ChevronBackward` to `28.dp` so the full button remains tappable.
+- **Direction and semantics:** Mirror horizontally once in RTL. If the resource already mirrors itself, leave that behavior in place. Use a localized action label such as “Back” or “Cancel import”. Share exit logic with [system back](navigation.md#back). On a root page, use the navigation hierarchy to decide whether to show a back button.
 
 <a id="window"></a>
-## miuix-window：桌面宿主与标题栏
+## miuix-window: desktop hosts and title bars
 
-`miuix-window` 仅用于 Desktop JVM（Windows 10/11、macOS、Linux）。上游使用 JDK 21 工具链。保留 Compose Desktop 当前平台运行时。KMP 在桌面 JVM 源集添加 `implementation("top.yukonga.miuix.kmp:miuix-window:$miuixVersion")`，纯 JVM 工程使用 `miuix-window-desktop`。
+`miuix-window` is for Desktop JVM only (Windows 10/11, macOS, and Linux). Use JDK 21 to match the [target toolchain](setup.md). Keep the Compose Desktop runtime for the current platform and add `implementation("top.yukonga.miuix.kmp:miuix-window:$miuixVersion")` to the KMP desktop source set. For a standalone JVM module, use `miuix-window-desktop` instead.
 
-1. 按[接入步骤](setup.md)准备共享源码、一套样式实现和 [SettingsWindow.kt](../assets/desktop/SettingsWindow.kt)，或用 `--window` 生成。入口局部标注 `@OptIn(ExperimentalComposeUiApi::class)`。已有 `Window` 时用 `MiuixWindow` 替换它。
-2. `application` 持有窗口状态。把主题和圆角放在 `MiuixWindow` 外，正文直接调用 `SettingsScreen`。仅在窗口使用自绘装饰、处于非全屏状态且标题栏高度大于零时绘制标题栏。
-3. 每个 `MiuixWindow` 或 `MiuixDialogWindow` 最多注册一个活跃的 `WindowDraggableArea`，放在标题栏控件下方、页面转场之外。普通 Popup 和 Dialog 继承原注册，重复注册会抛出 `IllegalStateException`。
-4. 需要原生材质时，用 `MiuixWindowBackgroundType` 的 `isSupported()` 依次检查 `Vibrancy`、`Mica`，否则用 `None`。`backgroundIsDarkTheme` 控制窗口背景，Compose 的 `surface` 由主题控制。不透明的内容背景会遮住原生材质。
+1. Follow the [setup steps](setup.md) to prepare the shared sources, one style implementation, and [SettingsWindow.kt](../assets/desktop/SettingsWindow.kt), or generate them with `--window`. Apply `@OptIn(ExperimentalComposeUiApi::class)` locally to the entry point. If you already use `Window`, replace it with `MiuixWindow`.
+2. Let `application` own window state. Share [theme and smooth corners preferences](theme.md#corners) across windows. Each window manages its own focus, insets, and back stack. Wrap `MiuixWindow` in the theme and call `SettingsScreen` in the content. Draw a title bar only if the window uses custom decorations, isn't full screen, and has a positive title bar height.
+3. Register at most one active `WindowDraggableArea` per `MiuixWindow` or `MiuixDialogWindow`. In the title bar `Box`, place `WindowDraggableArea()` first, then layer `MiuixCaptionBar` and its controls over it. Keep the drag area outside page transitions. Plain Popup and Dialog components inherit the registration. A duplicate throws `IllegalStateException`.
+4. For native materials, use `isSupported()` on `MiuixWindowBackgroundType` to check `Vibrancy` first, then `Mica`. Fall back to `None`. `backgroundIsDarkTheme` controls the window background, while the theme controls the Compose `surface`. An opaque content background hides the native material.
 
-**窗口与弹层**：`MiuixCaptionBar` 已避让系统按钮，用 `Column` 为正文预留标题栏高度。Skiko 的 `WindowDialog` 在宿主内分层，`WindowComponentHost` 已处理窗口边距。仅自绘整窗覆盖层时读取 `LocalWindowComponentFrame.current?.insets`。
+**Windows and overlays:** `MiuixCaptionBar` already leaves room for system buttons. Use a `Column` to reserve the title bar height above the content. Skiko's `WindowDialog` renders as a layer inside the host. `WindowComponentHost` already handles window insets and corner clipping. On Linux with client-side shadows, the smooth corners setting applies to both main and dialog window shadows and to clipping for in-window overlays. Read `LocalWindowComponentFrame.current?.insets` only when drawing your own full-window overlay.
 
-**独立对话窗口**：在父窗口内容中、父 `Scaffold` 外声明 `MiuixDialogWindow`。两个窗口共用主题，各自建立根 `Scaffold` 和采样源。子窗口会继承声明位置的组合上下文；若在父 `Scaffold` 内声明，默认弹层可能注册到父窗口。此时保留子窗口的 `popupHost`，对支持的弹层设置 `renderInRootScaffold = false`。
+**Separate dialog windows:** Declare `MiuixDialogWindow` inside the parent window's content but outside its `Scaffold`. Give each window its own root `Scaffold` and [backdrop](surfaces.md#sampling). The child window inherits the composition context at its declaration site. If you declare it inside the parent's `Scaffold`, overlays may register with the parent window by default. In that case, keep the child window's `popupHost` and set `renderInRootScaffold = false` on overlays that support it.
 
-Linux 支持 X11/XWayland 和 JBR 的 WLToolkit。两者都不可用时，`LinuxWindowBackend.current` 为 `FallbackSystem`，此时即使标题栏高度大于零也使用系统装饰。若光标或触控需要访问 AWT，在 `compose.desktop.application` 的 `jvmArgs` 中逐项加入：
+Linux supports X11/XWayland and JBR's WLToolkit. If neither is available, `LinuxWindowBackend.current` is `FallbackSystem`. This fallback keeps the requested decoration. With `WindowDecoration.SystemDefault`, use the system title bar even if the reported title bar height is positive. An explicitly undecorated window stays undecorated. If cursor or touch handling needs AWT access, add each of these arguments to `jvmArgs` in `compose.desktop.application`:
 
 ```text
 --add-opens=java.desktop/sun.awt=ALL-UNNAMED
@@ -122,4 +66,4 @@ Linux 支持 X11/XWayland 和 JBR 的 WLToolkit。两者都不可用时，`Linux
 --add-opens=java.desktop/java.awt=ALL-UNNAMED
 ```
 
-发布包启用混淆时按[窗口指南](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc06/docs/zh_CN/guide/miuix-window.md)保留 JNA 和窗口类。
+**Release builds with ProGuard:** Keep the classes and members in `com.sun.jna.**` and `top.yukonga.miuix.kmp.window.**`. Preserve the names JNA uses for your library interfaces, callbacks and structure fields. Reuse rules already supplied by your packaging plugin. Launch the packaged app and test window dragging and controls. See [upstream packaging rules](verify.md#sources) for comparison.

@@ -1,5 +1,10 @@
 package demo.settings
 
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,10 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -51,27 +59,145 @@ internal fun <T> LazyListScope.settingsGroup(
         contentType = { "setting" },
     ) { index ->
         val colors = MiuixTheme.colorScheme
-        val fill = colors.surfaceContainer
         val last = index == rows.lastIndex
-        val top = if (index == 0) 16.dp else 0.dp
-        val bottom = if (last) 16.dp else 0.dp
-        val base = Modifier.fillMaxWidth().padding(
-            start = 12.dp, end = 12.dp, bottom = if (last) 12.dp else 0.dp,
+        val surface = Modifier.cardSegmentSurface(
+            isFirst = index == 0,
+            isLast = last,
+            color = colors.surfaceContainer,
+            outerBottomPadding = if (last) 12.dp else 0.dp,
         )
-        val joined = if (!last && fill.alpha == 1f) {
-            base.drawBehind {
-                if (size.height <= 0f) return@drawBehind
-                val y = (size.height - 2f).coerceAtLeast(0f)
-                drawRect(fill, Offset(0f, y), Size(size.width, size.height + 2f - y))
-            }
-        } else base
-        val surface = if (top == 0.dp && bottom == 0.dp) {
-            joined.background(fill)
-        } else {
-            joined.squircleSurface(fill, top, top, bottom, bottom)
-        }
         CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainer) {
             Column(modifier = surface) { row(rows[index]) }
         }
+    }
+}
+
+internal class CardItem(
+    val key: String,
+    // Null marks a persistent anchor row that can own a rounded outer edge.
+    val visible: Boolean? = null,
+    val content: @Composable ColumnScope.() -> Unit,
+)
+
+private val CardItemEnter = fadeIn() + expandVertically()
+private val CardItemExit = fadeOut() + shrinkVertically()
+
+private fun Modifier.cardSegmentSeam(color: Color, overlapBottom: Boolean): Modifier {
+    if (!overlapBottom || color.alpha != 1f) return this
+    return drawBehind {
+        if (size.height == 0f) return@drawBehind
+        val y = (size.height - 2f).coerceAtLeast(0f)
+        drawRect(color, Offset(0f, y), Size(size.width, size.height - y + 2f))
+    }
+}
+
+@Composable
+private fun Modifier.cardSegmentSurface(
+    isFirst: Boolean,
+    isLast: Boolean,
+    color: Color,
+    outerTopPadding: Dp = 0.dp,
+    outerBottomPadding: Dp = 0.dp,
+): Modifier {
+    val base = fillMaxWidth()
+        .padding(start = 12.dp, end = 12.dp, top = outerTopPadding, bottom = outerBottomPadding)
+        .cardSegmentSeam(color, overlapBottom = !isLast)
+    if (!isFirst && !isLast) return base.background(color)
+    val top = if (isFirst) 16.dp else 0.dp
+    val bottom = if (isLast) 16.dp else 0.dp
+    return base.squircleSurface(color, top, top, bottom, bottom)
+}
+
+// Dynamic group: merges hideable leading/trailing rows with the nearest persistent anchor.
+internal fun LazyListScope.groupedCardItems(
+    keyPrefix: String,
+    items: List<CardItem>,
+    outerTopPadding: Dp = 0.dp,
+    outerBottomPadding: Dp = 12.dp,
+    animateItems: Boolean = true,
+) {
+    val firstAnchor = items.indexOfFirst { it.visible == null }
+    val lastAnchor = items.indexOfLast { it.visible == null }
+    val animatePlacement = animateItems && items.all { it.visible == null }
+    var start = 0
+    while (start < items.size) {
+        val end = when {
+            firstAnchor == lastAnchor -> items.lastIndex
+            start == 0 -> firstAnchor
+            start == lastAnchor -> items.lastIndex
+            else -> start
+        }
+        val first = start
+        item(key = "${keyPrefix.length}:$keyPrefix:${items[first].key}", contentType = "card_segment") {
+            CardItemSegment(
+                items = items,
+                first = first,
+                last = end,
+                modifier = if (animatePlacement) Modifier.animateItem() else Modifier,
+                outerTopPadding = outerTopPadding,
+                outerBottomPadding = outerBottomPadding,
+            )
+        }
+        start = end + 1
+    }
+}
+
+@Composable
+private fun CardItemSegment(
+    items: List<CardItem>,
+    modifier: Modifier = Modifier,
+    first: Int = 0,
+    last: Int = items.lastIndex,
+    outerTopPadding: Dp = 0.dp,
+    outerBottomPadding: Dp = 0.dp,
+) {
+    if (first > last) return
+    val isFirst = first == 0
+    val isLast = last == items.lastIndex
+    val firstItem = items[first]
+    val content: @Composable ColumnScope.() -> Unit = if (first == last && firstItem.visible == null) {
+        firstItem.content
+    } else {
+        {
+            for (index in first..last) {
+                val item = items[index]
+                key(item.key) {
+                    val visible = item.visible
+                    if (visible == null) {
+                        item.content(this)
+                    } else {
+                        CapturedAnimatedVisibility(visible = visible, enter = CardItemEnter, exit = CardItemExit) {
+                            Column(content = item.content)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val segment: @Composable () -> Unit = {
+        val colors = MiuixTheme.colorScheme
+        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainer) {
+            Column(
+                modifier = modifier.cardSegmentSurface(
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    color = colors.surfaceContainer,
+                    outerTopPadding = if (isFirst) outerTopPadding else 0.dp,
+                    outerBottomPadding = if (isLast) outerBottomPadding else 0.dp,
+                ),
+                content = content,
+            )
+        }
+    }
+    val canCollapse = (isFirst || isLast) && (first..last).all { items[it].visible != null }
+    if (canCollapse) {
+        CapturedAnimatedVisibility(
+            visible = (first..last).any { items[it].visible == true },
+            enter = CardItemEnter,
+            exit = CardItemExit,
+            content = segment,
+        )
+    } else {
+        segment()
     }
 }

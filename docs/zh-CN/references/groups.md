@@ -48,7 +48,7 @@ Column(
 - **行内容**：分段表面已提供卡片背景。两种样式都优先放入 `SwitchPreference`、`SliderPreference`、`CheckboxPreference` 等[现成设置行](preferences.md#rows)。用稳定业务 ID 作 `key`，按可复用布局设置 `contentType`。位移动画按需用于会重排的行。
 - **为什么是 2px**：RenderNode 在 `0.5×` 降采样时，每段边缘独立抗锯齿，接缝可能透出底色。沿同色、不透明的直底边，从内侧 `2px` 画到外侧 `2px`。这里用物理像素，布局和点击范围保持原样。跳过零高段、圆底、末段和半透明 `GlassCard`，半透明层重叠会变深。
 - **顺序**：外距 → 补色 → 背景与圆角裁切 → 内距。首尾用 `squircleSurface` 裁住涟漪，中段只画背景。若仍有细线，检查外层裁切或离屏层是否截断补色，将动画裁切移到补色层以内。
-- **动态行**：增删、过滤和折叠后重算首尾。有进退动画时，把可隐藏的首尾行与最近的常驻行合为一段，共用圆角。只有一行常驻或全部可隐藏时，整组共用一个表面。行内展开、收起时避免叠加列表项位移动画。整组收起时移除组底距。
+- **动态行**：增删、过滤和折叠后重算首尾。有进退动画时，参考 [GroupedSettings.kt](../../../skills/miuix/assets/examples/GroupedSettings.kt) 中的 `CardItem` 与 `groupedCardItems`：把首尾可隐藏行与最近的常驻行（`visible == null`）合为一段以共用外圆角，并用 `CapturedAnimatedVisibility` 做展开与收起动画；它会在退场时立即移除子组合并动画化冻结图层帧，使退场行保持静态且自包含。只有一行常驻或全部可隐藏时，整组共用一个表面。行内展开、收起时避免叠加列表项位移动画。整组收起时移除组底距。
 
 每段只应用一次分段修饰符。行组件接受 `modifier` 时可直接传给行的根布局，否则用 `Column` 包裹并在外层应用。随包的 [settingsGroup](../../../skills/miuix/assets/examples/GroupedSettings.kt) 采用后者，`row` 插槽只需提供行内容。
 

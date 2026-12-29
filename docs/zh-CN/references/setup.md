@@ -101,6 +101,11 @@ SideEffect {
 
 这里的 `window` 来自 Activity，导入 `androidx.core.view.WindowCompat` 和 `androidx.compose.ui.graphics.luminance`。验收时让系统保持浅色，应用切到深色，再切回跟随系统。
 
+**启动主题、启动页与多任务**：在 Compose 绘制首帧之前，Android 按清单主题渲染启动窗口和启动页，并按 `ActivityManager.TaskDescription` 与主题色（`android:colorBackground`、`android:colorPrimaryDark`）绘制多任务顶栏与占位表面。
+
+- 提供明暗双套启动主题（`values/themes.xml` 继承 `android:Theme.Material.Light.NoActionBar`，`values-night/themes.xml` 继承 `android:Theme.Material.NoActionBar`）。将 `android:windowBackground`、`android:colorBackground`、`android:colorPrimary` 和 `android:colorPrimaryDark` 指向对应的明暗底色（如 `@android:color/background_light` 与 `@android:color/background_dark`），设置匹配的 `android:windowLightStatusBar`；当 `minSdk` 较低时，将高版本属性放入对应的 `values-v*` 目录（`android:windowLightNavigationBar` API 27+、`android:forceDarkAllowed="false"` API 29+、`android:windowSplashScreenBackground` 与 `android:windowSplashScreenAnimatedIcon` API 31+）。在 `<application>` 下添加 `<meta-data android:name="android.vivo_nightmode_support" android:value="false" />`，以在 OriginOS 上保留 Miuix 配色。
+- 在 API 33+ 上，于主题内读取 `MiuixTheme.colorScheme.surface.toArgb()`，并在 `LaunchedEffect(surface)` 中通过 `ActivityManager.TaskDescription.Builder`（`setPrimaryColor`、`setBackgroundColor`、`setStatusBarColor`、`setNavigationBarColor`）更新 `setTaskDescription`，使多任务卡片动态跟随应用内明暗覆盖与 Monet 配色。
+
 让主 Activity 和独立 Activity 共用主题、平滑圆角和模糊偏好。每个 Activity 分别管理自己的窗口边距、焦点和采样源。重建时先恢复页面与草稿，区分[启动 Intent 和新 Intent](navigation.md#tabs)。切换语言若需暂时拦截输入，将标记限定在即将退出的 Activity 实例。
 
 **混合 View 宿主**：`MiuixTheme` 在 API 30+ 默认启用挖孔修正。它会给 `LocalView` 的父 View（否则根 View）设置 Insets 监听器和动画回调，最后一个使用该修正的主题离开组合时清空两项回调。若宿主已在同一 View 上设置其中任一回调，默认修正可能覆盖它。两项回调应由同一方管理。若由宿主接管，在主题外提供 `LocalDisplayCutoutFixEnabled provides false`（`.theme` 包），由宿主处理两项回调。验证横屏缺口和 IME 动画。

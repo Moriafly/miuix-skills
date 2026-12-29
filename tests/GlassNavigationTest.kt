@@ -2,11 +2,24 @@ package demo.settings
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -16,7 +29,10 @@ import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.*
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -26,19 +42,42 @@ class GlassNavigationTest {
     @Test
     fun actionsReturnToTheSelectedDestination() = runComposeUiTest {
         var selecting by mutableStateOf(false)
-        var tab by mutableStateOf(0)
+        var tab by mutableIntStateOf(0)
         val actions = mutableListOf<Int>()
         setContent {
-            SettingsTheme(Settings()) {
+            SettingsTheme(
+                value = Settings()
+            ) {
                 val icons = rememberTabIcons()
                 GlassSelectionBars(
-                    destinations = listOf(GlassNavigationItem(icons[0], "Profile"), GlassNavigationItem(icons[1], "Settings")),
+                    destinations = listOf(
+                        GlassNavigationItem(
+                            icon = icons[0],
+                            label = "Profile"
+                        ),
+                        GlassNavigationItem(
+                            icon = icons[1],
+                            label = "Settings"
+                        )
+                    ),
                     selectedIndex = tab,
                     onSelect = { tab = it },
-                    actions = listOf(GlassNavigationItem(icons[0], "Share"), GlassNavigationItem(icons[1], "Archive")),
+                    actions = listOf(
+                        GlassNavigationItem(
+                            icon = icons[0],
+                            label = "Share"
+                        ),
+                        GlassNavigationItem(
+                            icon = icons[1],
+                            label = "Archive"
+                        )
+                    ),
                     selecting = selecting,
-                    onAction = { actions.add(it); selecting = false },
-                    backdrop = null,
+                    onAction = {
+                        actions.add(it)
+                        selecting = false
+                    },
+                    backdrop = null
                 )
             }
         }
@@ -59,16 +98,27 @@ class GlassNavigationTest {
         var selecting by mutableStateOf(true)
         val actions = mutableListOf<Int>()
         setContent {
-            SettingsTheme(Settings()) {
+            SettingsTheme(
+                value = Settings()
+            ) {
                 val icons = rememberTabIcons()
                 GlassSelectionBars(
-                    destinations = listOf(GlassNavigationItem(icons[0], "Profile"), GlassNavigationItem(icons[1], "Settings")),
+                    destinations = listOf(
+                        GlassNavigationItem(
+                            icon = icons[0],
+                            label = "Profile"
+                        ),
+                        GlassNavigationItem(
+                            icon = icons[1],
+                            label = "Settings"
+                        )
+                    ),
                     selectedIndex = 0,
                     onSelect = { error("Press crossed the visibility boundary") },
                     actions = listOf(GlassNavigationItem(icons[1], "Archive")),
                     selecting = selecting,
                     onAction = { actions.add(it) },
-                    backdrop = null,
+                    backdrop = null
                 )
             }
         }
@@ -86,28 +136,54 @@ class GlassNavigationTest {
     }
 
     @Test
-    fun groupedDropdownKeepsIndependentChoicesAndHonorsDisabledGroupsAndItems() = runComposeUiTest {
+    fun groupedDropdownHonorsIndependentChoicesAndDisabledEntries() = runComposeUiTest {
         val choices = mutableListOf<String>()
         var enabled by mutableStateOf(true)
         setContent {
-            SettingsTheme(Settings(blurEnabled = false)) {
+            SettingsTheme(
+                value = Settings(blurEnabled = false)
+            ) {
                 Scaffold { _ ->
                     GlassDropdownPreference(
                         title = "Notification methods",
                         backdrop = null,
                         enabled = enabled,
                         entries = listOf(
-                            DropdownEntry(items = listOf(
-                                DropdownItem(text = "Sound", selected = false, onClick = { choices.add("sound") }),
-                                DropdownItem(text = "Vibration", enabled = false, selected = false, onClick = { choices.add("vibration") }),
-                            )),
-                            DropdownEntry(enabled = false, items = listOf(
-                                DropdownItem(text = "Flash", selected = false, onClick = { choices.add("light") }),
-                            )),
-                            DropdownEntry(items = listOf(
-                                DropdownItem(text = "Notification bar", selected = false, onClick = { choices.add("bar") }),
-                            )),
-                        ),
+                            DropdownEntry(
+                                items = listOf(
+                                    DropdownItem(
+                                        text = "Sound",
+                                        selected = false,
+                                        onClick = { choices.add("sound") }
+                                    ),
+                                    DropdownItem(
+                                        text = "Vibration",
+                                        enabled = false,
+                                        selected = false,
+                                        onClick = { choices.add("vibration") }
+                                    )
+                                )
+                            ),
+                            DropdownEntry(
+                                enabled = false,
+                                items = listOf(
+                                    DropdownItem(
+                                        text = "Flash",
+                                        selected = false,
+                                        onClick = { choices.add("light") }
+                                    )
+                                )
+                            ),
+                            DropdownEntry(
+                                items = listOf(
+                                    DropdownItem(
+                                        text = "Notification bar",
+                                        selected = false,
+                                        onClick = { choices.add("bar") }
+                                    )
+                                )
+                            )
+                        )
                     )
                 }
             }
@@ -134,7 +210,9 @@ class GlassNavigationTest {
         var showMore by mutableStateOf(true)
         var searches = 0
         setContent {
-            SettingsTheme(Settings(blurEnabled = false)) {
+            SettingsTheme(
+                value = Settings(blurEnabled = false)
+            ) {
                 val onSearch: () -> Unit = { searches++ }
                 val onMore: (() -> Unit)? = if (showMore) ({ showMore = false }) else null
                 if (glass) {
@@ -142,20 +220,30 @@ class GlassNavigationTest {
                         title = "Notes",
                         modifier = Modifier.width(barWidth),
                         isContentScrolled = scrolled,
-                        actions = { GlassNotesActions(onSearch, onMore) },
+                        actions = { GlassNotesActions(onSearch, onMore) }
                     )
                 } else {
                     TopAppBar(
                         title = "Notes",
                         modifier = Modifier.width(barWidth),
-                        actions = { NotesActions(onSearch, onMore) },
+                        actions = { NotesActions(onSearch, onMore) }
                     )
                 }
             }
         }
+
         fun checkActions(gap: Dp, endInset: Dp, iconSize: Dp) {
-            val width = if (glass) GlassTopAppBarDefaults.ButtonSize else IconButtonDefaults.MinWidth
-            val height = if (glass) GlassTopAppBarDefaults.ButtonSize else IconButtonDefaults.MinHeight
+            val width = if (glass) {
+                GlassTopAppBarDefaults.ButtonSize
+            } else {
+                IconButtonDefaults.MinWidth
+            }
+            val height = if (glass) {
+                GlassTopAppBarDefaults.ButtonSize
+            } else {
+                IconButtonDefaults.MinHeight
+            }
+
             fun button(label: String): SemanticsNodeInteraction {
                 onNodeWithContentDescription(label, useUnmergedTree = true)
                     .assertWidthIsEqualTo(iconSize).assertHeightIsEqualTo(iconSize)
@@ -192,16 +280,25 @@ class GlassNavigationTest {
     @Test
     fun draggingPastFirstTabReboundsWithoutSelectingOrMovingBackButton() = runComposeUiTest {
         val tabs = listOf("All", "Work", "Personal", "Favorites", "Archive", "Recent")
-        var selected by mutableStateOf(0)
+        var selected by mutableIntStateOf(0)
         var backs = 0
         setContent {
-            SettingsTheme(Settings()) {
+            SettingsTheme(
+                value = Settings()
+            ) {
                 GlassTopAppBar(
                     title = "Details",
                     modifier = Modifier.width(320.dp),
                     isContentScrolled = false,
                     navigationIcon = { GlassBackButton("Back to list", { backs++ }) },
-                    bottomContent = { GlassHeaderTabs(tabs, selected, { selected = it }, backdrop = null) },
+                    bottomContent = {
+                        GlassHeaderTabs(
+                            tabs = tabs,
+                            selectedIndex = selected,
+                            onSelect = { selected = it },
+                            backdrop = null
+                        )
+                    }
                 )
             }
         }

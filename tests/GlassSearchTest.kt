@@ -1,12 +1,31 @@
 package demo.settings
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import kotlin.test.Test
@@ -14,14 +33,21 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class GlassSearchTest {
-    private val appearance = listOf(SearchItem("corners", "Smooth corners"), SearchItem("blur", "Background blur"))
+    private val appearance =
+        listOf(SearchItem("corners", "Smooth corners"), SearchItem("blur", "Background blur"))
 
     @Test
     fun dismissedQueryCanBeRestoredWithoutFilteringTheNextSession() = runComposeUiTest {
         var result = ""
         setContent {
-            SettingsTheme(Settings()) {
-                GlassSearch(appearance, blurActive = false, onResult = { result = it })
+            SettingsTheme(
+                value = Settings()
+            ) {
+                GlassSearch(
+                    entries = appearance,
+                    blurActive = false,
+                    onResult = { result = it }
+                )
             }
         }
         val entry = onNodeWithText("Search settings")
@@ -45,8 +71,14 @@ class GlassSearchTest {
     fun searchOwnsFocusSemanticsAndTouchUntilDismissal() = runComposeUiTest {
         val opened = mutableListOf<String>()
         setContent {
-            SettingsTheme(Settings()) {
-                GlassSearch(appearance, blurActive = false, onResult = { opened.add(it) })
+            SettingsTheme(
+                value = Settings()
+            ) {
+                GlassSearch(
+                    entries = appearance,
+                    blurActive = false,
+                    onResult = { opened.add(it) }
+                )
             }
         }
         val row = onNodeWithText("Background blur")
@@ -71,8 +103,14 @@ class GlassSearchTest {
     @Test
     fun reopeningFromTheKeyboardDuringExitKeepsTheNewInputAndFocus() = runComposeUiTest {
         setContent {
-            SettingsTheme(Settings()) {
-                GlassSearch(appearance, blurActive = false, onResult = { error("Unexpected result: $it") })
+            SettingsTheme(
+                value = Settings()
+            ) {
+                GlassSearch(
+                    entries = appearance,
+                    blurActive = false,
+                    onResult = { error("Unexpected result: $it") }
+                )
             }
         }
         val entry = onNodeWithText("Search settings")
@@ -96,18 +134,40 @@ class GlassSearchTest {
 
     @Test
     fun sameTitleOpensTheChosenIdAndOnlyHistoryReturnsFromDetails() = runComposeUiTest {
-        val entries = listOf(SearchItem("home", "Notifications", "Personal profile"), SearchItem("work", "Notifications", "Work profile"))
+        val entries =
+            listOf(
+                SearchItem(
+                    id = "home",
+                    title = "Notifications",
+                    summary = "Personal profile"
+                ),
+                SearchItem(
+                    id = "work",
+                    title = "Notifications",
+                    summary = "Work profile"
+                )
+            )
         var detail by mutableStateOf<String?>(null)
         setContent {
-            SettingsTheme(Settings()) {
+            SettingsTheme(
+                value = Settings()
+            ) {
                 val pages = rememberSaveableStateHolder()
                 if (detail == null) {
                     pages.SaveableStateProvider("settings") {
-                        GlassSearch(entries, blurActive = false, onResult = { detail = it })
+                        GlassSearch(
+                            entries = entries,
+                            blurActive = false,
+                            onResult = { detail = it }
+                        )
                     }
                 } else {
                     val back = remember { FocusRequester() }
-                    ArrowPreference("Back to settings", modifier = Modifier.focusRequester(back), onClick = { detail = null })
+                    ArrowPreference(
+                        title = "Back to settings",
+                        modifier = Modifier.focusRequester(back),
+                        onClick = { detail = null }
+                    )
                     LaunchedEffect(Unit) { back.requestFocus() }
                 }
             }

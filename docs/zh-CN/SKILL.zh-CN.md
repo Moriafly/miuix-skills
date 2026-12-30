@@ -24,7 +24,7 @@
 | 改主题、圆角或模糊 | [主题与设备能力](references/theme.md)、[OS3 普通栏](references/blur.md)、[OS4 分层采样](references/surfaces.md#sampling) |
 | 改设置行或列表 | [设置行与选择器](references/preferences.md)、[标题与拼接卡片](references/groups.md) |
 | 横滑切页，或排查切页后第一次竖滑无效 | [Pager 与列表的跨轴拦截](references/layout.md#pager)、[标签选中状态](references/navigation.md#tabs) |
-| 改弹层、输入或搜索 | [模态焦点与返回](references/overlays.md#dialogs)、[搜索入口与转场](references/overlays.md#search)、[OS4 完整示例](../../skills/miuix/assets/examples/GlassSearch.kt) |
+| 改弹层、输入或搜索 | [模态焦点与返回](references/overlays.md#dialogs)、[搜索入口与转场](references/overlays.md#search)、OS4 示例：[GlassSearch.kt](../../skills/miuix/assets/examples/GlassSearch.kt) 配合 [GroupedSettings.kt](../../skills/miuix/assets/examples/GroupedSettings.kt) |
 | 改导航、图标或桌面窗口 | [路由与页面状态](references/navigation.md)、[图标](references/optional.md#symbols)、[顶栏操作按钮间距](references/optional.md#top-bar-actions)、[桌面窗口](references/optional.md#window) |
 | 排查或审查 | 沿用户操作核对状态、布局、绘制和退出后的结果，按[验收清单](references/verify.md)报告触发条件、位置、影响和建议 |
 

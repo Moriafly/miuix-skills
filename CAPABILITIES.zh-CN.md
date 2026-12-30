@@ -46,7 +46,7 @@
 | [DualStyle.kt](skills/miuix/assets/examples/DualStyle.kt) | 运行时切换 OS3 / OS4，共用页面状态和编辑草稿 |
 | [FloatingTabs.kt](skills/miuix/assets/examples/FloatingTabs.kt) | OS3 悬浮底栏、胶囊模糊与边距 |
 | [GlassNavigation.kt](skills/miuix/assets/examples/GlassNavigation.kt) | OS4 导航与操作栏切换、顶栏按钮间距、返回按钮和横向回弹标签栏 |
-| [GlassSearch.kt](skills/miuix/assets/examples/GlassSearch.kt) | 顶栏或设置行打开搜索，协调转场、保留浏览位置、区分同名结果、恢复历史与焦点。 |
+| [GlassSearch.kt](skills/miuix/assets/examples/GlassSearch.kt) | 配合 [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt)，从顶栏或设置行打开搜索。按原分组展示匹配项，协调转场、区分同名结果，恢复浏览位置、历史与焦点。 |
 | [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt) | 缩进表单分组、长列表拼接补色与拼接卡片内的可折叠动态行动画 |
 | [MergeEdges.kt](skills/miuix/assets/examples/MergeEdges.kt) | 同一原点的嵌套边距合并 |
 | [NavigationIcons.kt](skills/miuix/assets/examples/NavigationIcons.kt) | OS3 顶栏操作排列、返回按钮与导航图标 |

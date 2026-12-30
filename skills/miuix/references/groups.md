@@ -39,6 +39,11 @@ Column(
 }
 ```
 
+<a id="search"></a>
+## Filter a settings group
+
+When [searching settings](overlays.md#search), keep the original group and row order. Pass each group’s matching rows to `settingsGroup`. It places `SmallTitle` above the card, rounds the outer corners of the remaining rows and omits empty groups, including their headings and spacing. For example, if only the two middle rows match, they become the first and last segments. A single match gets all four corners.
+
 ## Join segments first, then fill seams as needed
 
 Determine the first and last rows from the entire sorted, filtered group. The viewport only determines which rows are visible. Check that adjacent rows share a color, have no margins between them and meet at square corners. If downsampling could expose a seam, extend the upper segment’s color downward once. Adjust these example values for the actual corner radii and rendering conditions.

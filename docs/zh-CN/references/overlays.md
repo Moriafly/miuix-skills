@@ -46,7 +46,27 @@ OS3 展开式搜索把 `InputField` 放进 `SearchBar`，两者共用 `expanded`
 
 ### OS4 示例
 
-[GlassSearch.kt](../../../skills/miuix/assets/examples/GlassSearch.kt) 演示两种入口如何共用搜索模式。`GlassSearch(entries, blurActive, onResult)` 默认使用 `SearchEntry.TopBar`；传 `entry = SearchEntry.SettingsRow` 改用设置行。每个 `SearchItem(id, title, summary)` 用稳定且唯一的 `id` 作为列表键和 `onResult` 的参数。标题与说明用于匹配，同名项用说明区分。数据变化时传入新列表。
+将 [GlassSearch.kt](../../../skills/miuix/assets/examples/GlassSearch.kt) 和 [GroupedSettings.kt](../../../skills/miuix/assets/examples/GroupedSettings.kt) 放进同一个包。`GlassSearch` 默认使用 `SearchEntry.TopBar`。传入 `entry = SearchEntry.SettingsRow`，可在分组上方用独立卡片显示搜索入口。
+
+每个 `SearchGroup` 使用稳定且唯一的 ID 和本地化标题。`onResult` 只接收行 ID，因此每个 `SearchItem` 的 ID 须稳定且跨组唯一。按行标题和说明匹配，同名项用说明区分。数据变化时传入新列表。
+
+```kotlin
+val groups = listOf(
+    SearchGroup(
+        id = "display",
+        title = "Display",
+        rows = listOf(SearchItem("dark", "Dark mode"), SearchItem("size", "Text size"))
+    ),
+    SearchGroup(
+        id = "battery",
+        title = "Battery",
+        rows = listOf(SearchItem("saver", "Power saving mode"), SearchItem("ultra", "Ultra saving mode"))
+    )
+)
+GlassSearch(groups, blurActive, onResult)
+```
+
+搜索“mode”时，Display 组保留一行，Battery 组保留两行。浏览页与搜索结果共用[拼接卡片](groups.md#search)。
 
 - **查询**：只做筛选时，直接读取 `GlassSearchOverlay` 内容回调中的查询词。两个重载都可传入外部 `queryState` 读取或设置输入。首次进入组合（含重建）和每次 `expanded` 改变时，组件都会清空输入。需要保留查询时，在关闭前保存。
 - **历史**：示例去除首尾空白后再匹配。查询词仍有内容时，关闭搜索会保存输入原文。重开时输入框为空，点“Restore last search”（恢复上次搜索）才填入历史词。清空输入后保持焦点。
@@ -72,5 +92,5 @@ val foreground = Modifier.glassSearchBarTransition(expanded, blurActive) { 1f }
 
 - **材质**：模糊生效时，默认的 `scrollMaterialThreshold = Dp.Unspecified` 让输入框和取消按钮始终呈玻璃态。若希望静止时显示纯色胶囊，可传入有限阈值，例如 `GlassSearchOverlayDefaults.VerticalPadding` 加首项顶距。结果滚入胶囊下方时，两者过渡为玻璃态。
 - **边距**：组件自带返回处理和 IME 避让。`horizontalInsetsModifier` 作用于头部，结果列表单独应用相同的水平安全区和侧栏占位。`topInsets` 接收顶部安全区，`searchTopPadding` 接收[折叠胶囊的额外避让](layout.md#top-bar)。列表顶部 `contentPadding` 为这两项之和，加 `GlassSearchOverlayDefaults.BarHeight` 和两倍 `GlassSearchOverlayDefaults.VerticalPadding`。底部按可见栏和安全区预留。
-- **滚动**：浏览列表与结果列表分别保存位置。空列表或只有占位内容时，`scrollOffset` 返回 `0f`。当 `firstVisibleItemIndex == 0` 时返回 `firstVisibleItemScrollOffset - bouncePx`，其中[回弹位移](layout.md#overscroll)由 `onOffsetChanged` 提供。首项滚出后保持已滚动态，后续行经过顶部时材质保持稳定。
-- **结果**：查询为空时展示历史、建议或简短提示。查询变化时结果回顶，输入框保持焦点。优先展示匹配项。无匹配时保留查询，方便修改或清空。异步搜索提供加载与重试状态，只接收当前查询的响应。
+- **滚动**：浏览列表与结果列表分别保存位置。滚动偏移量包含分组标题和结果行。空列表、仅有历史词或提示时，`scrollOffset` 返回 `0f`。当 `firstVisibleItemIndex == 0` 时返回 `firstVisibleItemScrollOffset - bouncePx`，其中[回弹位移](layout.md#overscroll)由 `onOffsetChanged` 提供。首项滚出后保持已滚动态，后续标题和行经过搜索栏时材质保持稳定。
+- **结果**：查询为空时展示历史、建议或简短提示。示例用独立的 `Card` 展示历史词，提示用纯文本。查询变化时结果回顶，输入框保持焦点。无匹配时保留查询，方便修改或清空。异步搜索提供加载与重试状态，只接收当前查询的响应。

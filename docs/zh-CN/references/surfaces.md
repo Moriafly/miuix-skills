@@ -38,6 +38,8 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 | 对话框、底部面板 | `OverlayDialog`、`OverlayBottomSheet` | `GlassDialog`、`GlassBottomSheet`，默认用最外层 `Scaffold` 的弹层宿主。[独立窗口各建宿主](optional.md#window) |
 | 弹层内的卡片、输入和[操作](overlays.md#dialogs) | `Card`、`TextField`、`Button` / `TextButton`，面板头部和工具图标用 `IconButton` | `GlassCard`、`GlassTextField`、`GlassDialogButton` + `Text`，面板头部和工具图标用 `GlassIconButton` |
 
+设置页的浏览内容和搜索结果都优先用不透明的[分组卡片](groups.md#search)。模糊生效时，`GlassSearchOverlay` 的输入框和取消按钮可采样滚入下方的卡片。文件、联系人等连续列表按内容密度和应用惯例选择布局。
+
 **生成单套样式**：[OS3](../../../skills/miuix/assets/os3/SettingsShell.kt) 只为[普通栏模糊](blur.md)录制正文；[OS4](../../../skills/miuix/assets/os4/SettingsShell.kt) 按下表分层录制。两者共用 [Settings.kt](../../../skills/miuix/assets/Settings.kt)。
 
 <a id="dual-style"></a>

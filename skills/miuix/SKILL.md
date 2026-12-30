@@ -29,7 +29,7 @@ Reply in the user's language unless asked otherwise. Keep API names and identifi
 | Change theme, corners, or blur | [Theme and device support](references/theme.md), [OS3 bar blur](references/blur.md), [OS4 backdrop layers](references/surfaces.md#sampling) |
 | Edit settings or lists | [Preference rows and pickers](references/preferences.md), [headings and joined cards](references/groups.md) |
 | Swipe between tabs or fix a missed first drag | [Pager and list gestures](references/layout.md#pager), [tab selection](references/navigation.md#tabs) |
-| Handle overlays, input, or search | [Modal focus and back](references/overlays.md#dialogs), [search entry points and transitions](references/overlays.md#search), [working OS4 example](assets/examples/GlassSearch.kt) |
+| Handle overlays, input, or search | [Modal focus and back](references/overlays.md#dialogs), [search entry points and transitions](references/overlays.md#search), OS4 example: [GlassSearch.kt](assets/examples/GlassSearch.kt) with [GroupedSettings.kt](assets/examples/GroupedSettings.kt) |
 | Change navigation, icons, or windows | [Routes and page state](references/navigation.md), [symbols](references/optional.md#symbols), [top app bar action spacing](references/optional.md#top-bar-actions), [desktop windows](references/optional.md#window) |
 | Debug or review | Trace the interaction through state, layout, drawing, and dismissal. Use the [checklist](references/verify.md) to report the trigger, location, impact, and fix. |
 

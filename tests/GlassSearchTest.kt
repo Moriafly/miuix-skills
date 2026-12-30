@@ -34,11 +34,23 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class GlassSearchTest {
-    private val appearance =
-        listOf(SearchItem("corners", "Smooth corners"), SearchItem("blur", "Background blur"))
+    private val appearance = listOf(
+        SearchGroup(
+            id = "appearance",
+            title = "Appearance",
+            rows = listOf(SearchItem("corners", "Smooth corners"), SearchItem("blur", "Background blur"))
+        )
+    )
+
+    private fun options(count: Int) = SearchGroup(
+        id = "options",
+        title = "Options",
+        rows = List(count) { SearchItem("setting-$it", "Option $it") }
+    )
 
     @Test
     fun settingsRowRestoresFocusAndOffersThePreviousQueryOnDemand() = runComposeUiTest {
@@ -48,7 +60,7 @@ class GlassSearchTest {
                 value = Settings()
             ) {
                 GlassSearch(
-                    entries = appearance,
+                    groups = appearance,
                     blurActive = false,
                     onResult = { result = it },
                     entry = SearchEntry.SettingsRow
@@ -81,7 +93,7 @@ class GlassSearchTest {
                 value = Settings()
             ) {
                 GlassSearch(
-                    entries = appearance,
+                    groups = appearance,
                     blurActive = false,
                     onResult = { opened.add(it) }
                 )
@@ -114,7 +126,7 @@ class GlassSearchTest {
                 value = Settings()
             ) {
                 GlassSearch(
-                    entries = appearance,
+                    groups = appearance,
                     blurActive = false,
                     onResult = { error("Unexpected result: $it") }
                 )
@@ -141,10 +153,10 @@ class GlassSearchTest {
 
     @Test
     fun touchReopensOnlyAfterExitAndSearchesTheLatestEntries() = runComposeUiTest {
-        var entries by mutableStateOf(appearance)
+        var groups by mutableStateOf(appearance)
         setContent {
             SettingsTheme(Settings()) {
-                GlassSearch(entries, blurActive = false, onResult = { error("Unexpected result: $it") })
+                GlassSearch(groups, blurActive = false, onResult = { error("Unexpected result: $it") })
             }
         }
         val entry = onNodeWithContentDescription("Search settings")
@@ -162,39 +174,92 @@ class GlassSearchTest {
         entry.assertIsDisplayed()
         input.assertDoesNotExist()
 
-        runOnIdle { entries = listOf(SearchItem("bar", "Top bar blur")) }
+        runOnIdle {
+            groups = listOf(SearchGroup("bars", "Bars", listOf(SearchItem("bar", "Top bar blur"))))
+        }
         onNodeWithText("Top bar blur").assertIsDisplayed()
         onRoot().performTouchInput { click(position) }
         input.assertIsFocused()
         onNodeWithText("Restore last search").assertTextContains("blur").performClick()
         input.assertTextContains("blur")
+        onNodeWithText("Bars").assertIsDisplayed()
         onNodeWithText("Top bar blur").assertIsDisplayed()
+        onNodeWithText("Appearance").assertDoesNotExist()
         onNodeWithText("Background blur").assertDoesNotExist()
     }
 
     @Test
+    fun filteringKeepsRowsTogetherAndRemovesEmptyGroupsAndTheirSpacing() = runComposeUiTest {
+        val groups = listOf(
+            SearchGroup(
+                id = "display",
+                title = "Display",
+                rows = listOf(
+                    SearchItem("size", "Text size"),
+                    SearchItem("dark", "Dark mode"),
+                    SearchItem("color", "Color mode"),
+                    SearchItem("brightness", "Brightness")
+                )
+            ),
+            SearchGroup("sound", "Sound", listOf(SearchItem("ring", "Ringtone"))),
+            SearchGroup("power", "Battery", listOf(SearchItem("save", "Battery saver", "Low power mode")))
+        )
+        setContent {
+            SettingsTheme(Settings()) {
+                GlassSearch(groups, blurActive = false, onResult = { error("Unexpected result: $it") })
+            }
+        }
+        onNodeWithText("Display").assertIsDisplayed()
+        onNodeWithText("Sound").assertIsDisplayed()
+        onNodeWithContentDescription("Search settings").performClick()
+        val input = onNode(hasSetTextAction())
+        input.performTextReplacement(" MODE ")
+        val display = onNodeWithText("Display").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val dark = onNodeWithText("Dark mode").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val color = onNodeWithText("Color mode").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val battery = onNodeWithText("Battery")
+        assertTrue(display.bottom <= dark.top)
+        assertEquals(dark.bottom, color.top)
+        assertTrue(color.bottom < battery.assertIsDisplayed().getUnclippedBoundsInRoot().top)
+        onNodeWithText("Battery saver").assertIsDisplayed()
+        onNodeWithText("Text size").assertDoesNotExist()
+        onNodeWithText("Brightness").assertDoesNotExist()
+        onNodeWithText("Sound").assertDoesNotExist()
+
+        input.performTextReplacement("saver")
+        onNodeWithText("Display").assertDoesNotExist()
+        assertEquals(display.top, battery.getUnclippedBoundsInRoot().top)
+        onNodeWithText("Battery saver").assertIsDisplayed()
+        input.performTextReplacement("missing")
+        battery.assertDoesNotExist()
+        onNodeWithText("No matching settings. Try a different term.").assertIsDisplayed()
+        input.assertIsFocused()
+    }
+
+    @Test
     fun browsingAndResultsKeepIndependentPositionsUntilTheQueryChanges() = runComposeUiTest {
-        val entries = List(100) { SearchItem("setting-$it", "Option $it") }
+        val groups = listOf(options(100))
         var blur by mutableStateOf(false)
         setContent {
             SettingsTheme(Settings()) {
-                GlassSearch(entries, blur, onResult = { error("Unexpected result: $it") })
+                GlassSearch(groups, blur, onResult = { error("Unexpected result: $it") })
             }
         }
         val list = onNode(hasScrollToIndexAction())
         val anchor = onNodeWithText("Option 42")
-        list.performScrollToIndex(42)
+        list.performScrollToIndex(43)
         val before = anchor.assertIsDisplayed().getUnclippedBoundsInRoot()
         val entry = onNodeWithContentDescription("Search settings")
         entry.performClick()
         val input = onNode(hasSetTextAction())
         input.assertIsFocused().performTextReplacement("Option")
-        list.performScrollToIndex(60)
+        list.performScrollToIndex(61)
         val result = onNodeWithText("Option 60")
         val scrolled = result.assertIsDisplayed().getUnclippedBoundsInRoot()
         runOnIdle { blur = true }
         assertEquals(scrolled, result.getUnclippedBoundsInRoot())
         input.assertIsFocused().performTextReplacement("Opt")
+        onNodeWithText("Options").assertIsDisplayed()
         onNodeWithText("Option 0").assertIsDisplayed()
         result.assertDoesNotExist()
         input.performTextReplacement("missing")
@@ -209,19 +274,11 @@ class GlassSearchTest {
 
     @Test
     fun sameTitleOpensTheChosenIdAndOnlyHistoryReturnsFromDetails() = runComposeUiTest {
-        val entries = List(60) { SearchItem("setting-$it", "Option $it") } +
-            listOf(
-                SearchItem(
-                    id = "home",
-                    title = "Notifications",
-                    summary = "Personal profile"
-                ),
-                SearchItem(
-                    id = "work",
-                    title = "Notifications",
-                    summary = "Work profile"
-                )
-            )
+        val groups = listOf(
+            options(60),
+            SearchGroup("personal", "Home", listOf(SearchItem("home", "Notifications", "Personal profile"))),
+            SearchGroup("business", "Business", listOf(SearchItem("work", "Notifications", "Work profile")))
+        )
         var detail by mutableStateOf<String?>(null)
         setContent {
             SettingsTheme(
@@ -231,7 +288,7 @@ class GlassSearchTest {
                 if (detail == null) {
                     pages.SaveableStateProvider("settings") {
                         GlassSearch(
-                            entries = entries,
+                            groups = groups,
                             blurActive = false,
                             onResult = { detail = it }
                         )
@@ -249,11 +306,14 @@ class GlassSearchTest {
         }
         val entry = onNodeWithContentDescription("Search settings")
         val input = onNode(hasSetTextAction())
-        onNode(hasScrollToIndexAction()).performScrollToIndex(30)
+        onNode(hasScrollToIndexAction()).performScrollToIndex(31)
         val anchor = onNodeWithText("Option 30")
         val before = anchor.assertIsDisplayed().getUnclippedBoundsInRoot()
         entry.performClick()
         input.performTextReplacement("Noti")
+        onNodeWithText("Options").assertDoesNotExist()
+        onNodeWithText("Home").assertIsDisplayed()
+        onNodeWithText("Business").assertIsDisplayed()
         onAllNodesWithText("Notifications").assertCountEquals(2)
         onNodeWithText("Work profile").performClick()
         onNodeWithText("Back to settings").assertIsFocused()
@@ -265,7 +325,9 @@ class GlassSearchTest {
         onAllNodesWithText("Notifications").assertCountEquals(0)
         onNodeWithText("Restore last search").assertTextContains("Noti").performClick()
         input.assertTextContains("Noti").performTextReplacement("Personal")
+        onNodeWithText("Home").assertIsDisplayed()
         onNodeWithText("Personal profile").assertIsDisplayed()
+        onNodeWithText("Business").assertDoesNotExist()
         onNodeWithText("Work profile").assertDoesNotExist()
     }
 }

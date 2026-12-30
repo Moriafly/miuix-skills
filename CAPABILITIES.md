@@ -46,7 +46,7 @@ Copy the files listed in each guide into the same package. [Runtime switching](s
 | [DualStyle.kt](skills/miuix/assets/examples/DualStyle.kt) | Switch OS3/OS4 at runtime while retaining page state and drafts. |
 | [FloatingTabs.kt](skills/miuix/assets/examples/FloatingTabs.kt) | Add an OS3 floating bottom bar with capsule blur and insets. |
 | [GlassNavigation.kt](skills/miuix/assets/examples/GlassNavigation.kt) | Switch OS4 navigation and action bars, space top app bar buttons, add a back button, and handle horizontal tab overscroll. |
-| [GlassSearch.kt](skills/miuix/assets/examples/GlassSearch.kt) | Open search from a top app bar or settings row. Coordinate transitions, preserve browsing position, distinguish duplicate titles, and restore history and focus. |
+| [GlassSearch.kt](skills/miuix/assets/examples/GlassSearch.kt) | Use with [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt) to search from the top bar or a settings row. Group matches by their original section, coordinate transitions, distinguish duplicate titles and restore browsing position, history and focus. |
 | [GroupedSettings.kt](skills/miuix/assets/examples/GroupedSettings.kt) | Inset form groups, fill seams in long lists, and animate collapsible rows in joined cards. |
 | [MergeEdges.kt](skills/miuix/assets/examples/MergeEdges.kt) | Merge nested insets measured from the same origin. |
 | [NavigationIcons.kt](skills/miuix/assets/examples/NavigationIcons.kt) | Arrange OS3 top app bar actions and choose back and navigation icons. |

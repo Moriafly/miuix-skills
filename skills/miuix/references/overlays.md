@@ -44,7 +44,27 @@ For both embedded and standalone fields, handle expansion requests from taps and
 
 ### OS4 example
 
-[GlassSearch.kt](../assets/examples/GlassSearch.kt) demonstrates two ways into one search mode. `GlassSearch(entries, blurActive, onResult)` uses `SearchEntry.TopBar` by default. Pass `entry = SearchEntry.SettingsRow` for the row. Each `SearchItem(id, title, summary)` needs a stable, unique `id` for the list key and `onResult`. Match titles and summaries, use summaries to distinguish duplicate titles, and supply a new list when data changes.
+Put [GlassSearch.kt](../assets/examples/GlassSearch.kt) and [GroupedSettings.kt](../assets/examples/GroupedSettings.kt) in the same package. `GlassSearch` defaults to `SearchEntry.TopBar`. Pass `entry = SearchEntry.SettingsRow` for a separate search card above the groups.
+
+Give each `SearchGroup` a stable, unique ID and a localized title. Each `SearchItem` needs a stable ID unique across groups because `onResult` receives only the item ID. Match row titles and summaries. Use summaries to distinguish duplicate titles. Supply a new list when data changes.
+
+```kotlin
+val groups = listOf(
+    SearchGroup(
+        id = "display",
+        title = "Display",
+        rows = listOf(SearchItem("dark", "Dark mode"), SearchItem("size", "Text size"))
+    ),
+    SearchGroup(
+        id = "battery",
+        title = "Battery",
+        rows = listOf(SearchItem("saver", "Power saving mode"), SearchItem("ultra", "Ultra saving mode"))
+    )
+)
+GlassSearch(groups, blurActive, onResult)
+```
+
+Searching for “mode” leaves one row under Display and two under Battery. Both lists use the same [joined cards](groups.md#search).
 
 - **Query:** For filtering alone, use the query from the `GlassSearchOverlay` content callback. Both overloads accept an external `queryState` to read or set the input. The overlay clears the field on initial composition, including recreation, and whenever `expanded` changes. Save any query you want to keep before closing.
 - **History:** The example trims the query for matching. On close, it saves the original text if the trimmed query has content. Reopening starts with an empty field. **Restore last search** fills it on request. Clearing the field keeps it focused.
@@ -70,5 +90,5 @@ Apply `pageModifier` to the browsing page and pass `foreground` to `GlassTopAppB
 
 - **Material:** With blur active, the default `scrollMaterialThreshold = Dp.Unspecified` keeps the field and cancel button in their glass state at every scroll position. For flat pills at rest, set a finite threshold such as `GlassSearchOverlayDefaults.VerticalPadding` plus the first item’s top spacing. The pills transition to glass as results scroll underneath.
 - **Insets:** The component handles back and IME insets. `horizontalInsetsModifier` affects the header. Apply the same horizontal safe insets and rail clearance to the results. Pass the safe top inset to `topInsets` and [extra capsule clearance](layout.md#top-bar) to `searchTopPadding`. Set the list’s top `contentPadding` to their sum plus `GlassSearchOverlayDefaults.BarHeight` and twice `GlassSearchOverlayDefaults.VerticalPadding`. Allow for visible bars and safe insets at the bottom.
-- **Scroll:** Keep separate browsing and result lists. Return `0f` from `scrollOffset` for empty or placeholder-only states. While `firstVisibleItemIndex == 0`, return `firstVisibleItemScrollOffset - bouncePx`, using [overscroll](layout.md#overscroll) from `onOffsetChanged`. After the first item scrolls out, keep the scrolled state as subsequent rows cross the top.
-- **Results:** For an empty query, show history, suggestions, or a brief prompt. On query changes, scroll results to the top and keep the field focused. Show matches first. For no matches, keep the query available to edit or clear. For asynchronous search, show loading and retry states and accept responses only for the current query.
+- **Scroll:** Keep separate browsing and results lists. Include group headings and rows in the scroll offset. Return `0f` from `scrollOffset` for an empty list, history alone or a prompt. While `firstVisibleItemIndex == 0`, return `firstVisibleItemScrollOffset - bouncePx`, using [overscroll](layout.md#overscroll) from `onOffsetChanged`. Once the first item scrolls out, keep the scrolled state as other headings and rows pass under the bar.
+- **Results:** For an empty query, show history, suggestions or a brief prompt. The example puts the recent query in its own `Card` and uses plain text for prompts. On query changes, scroll results to the top and keep the field focused. For no matches, keep the query available to edit or clear. For asynchronous search, show loading and retry states and accept responses only for the current query.

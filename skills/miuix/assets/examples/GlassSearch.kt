@@ -2,12 +2,12 @@ package demo.settings
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -40,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -59,6 +59,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 enum class SearchEntry { TopBar, SettingsRow }
+
+data class SearchGroup(
+    val id: String,
+    val title: String,
+    val rows: List<SearchItem>
+)
 
 data class SearchItem(
     val id: String,
@@ -87,30 +93,34 @@ private fun Modifier.searchLayer(active: Boolean) = this
     .focusGroup()
     .then(if (active) Modifier else Modifier.clearAndSetSemantics { })
 
-private const val SEARCH_ROW = "search_row"
+private const val SEARCH_STATUS = "search_status"
 
-private fun LazyListScope.searchRows(
-    entries: List<SearchItem>,
+// Both lists use the same titles, row keys and joined card edges from GroupedSettings.kt.
+private fun LazyListScope.searchGroups(
+    groups: List<SearchGroup>,
     enabled: Boolean,
     onResult: (String) -> Unit
 ) {
-    items(
-        items = entries,
-        key = { it.id },
-        contentType = { SEARCH_ROW }
-    ) { entry ->
-        ArrowPreference(
-            title = entry.title,
-            summary = entry.summary,
-            enabled = enabled,
-            onClick = { onResult(entry.id) }
-        )
+    for (group in groups) {
+        settingsGroup(
+            group = group.id,
+            title = group.title,
+            rows = group.rows,
+            id = { it.id }
+        ) { row ->
+            ArrowPreference(
+                title = row.title,
+                summary = row.summary,
+                enabled = enabled,
+                onClick = { onResult(row.id) }
+            )
+        }
     }
 }
 
 @Composable
 fun GlassSearch(
-    entries: List<SearchItem>,
+    groups: List<SearchGroup>,
     blurActive: Boolean,
     onResult: (id: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -200,20 +210,22 @@ fun GlassSearch(
             ) {
                 if (entry == SearchEntry.SettingsRow) {
                     item {
-                        ArrowPreference(
-                            title = "Search settings",
-                            modifier = Modifier.focusRequester(trigger),
-                            enabled = !expanded,
-                            onClick = open
-                        )
+                        Card(modifier = Modifier.padding(12.dp)) {
+                            ArrowPreference(
+                                title = "Search settings",
+                                modifier = Modifier.focusRequester(trigger),
+                                enabled = !expanded,
+                                onClick = open
+                            )
+                        }
                     }
                 }
-                searchRows(entries, enabled = !expanded, onResult = onResult)
+                searchGroups(groups, enabled = !expanded, onResult = onResult)
             }
         }
 
         SearchResults(
-            entries = entries,
+            groups = groups,
             expanded = expanded,
             exit = exit,
             recent = recent,
@@ -241,7 +253,7 @@ fun GlassSearch(
 
 @Composable
 private fun SearchResults(
-    entries: List<SearchItem>,
+    groups: List<SearchGroup>,
     expanded: Boolean,
     exit: SearchExit?,
     recent: String,
@@ -266,9 +278,10 @@ private fun SearchResults(
         blurEnabled = blurActive,
         queryState = queryState,
         scrollOffset = {
+            // Group headings scroll under the bar just like rows. History and prompts stay flat.
             val first = resultList.layoutInfo.visibleItemsInfo.firstOrNull()
             when {
-                first?.contentType != SEARCH_ROW -> 0f
+                first == null || first.key == SEARCH_STATUS -> 0f
                 resultList.firstVisibleItemIndex == 0 ->
                     resultList.firstVisibleItemScrollOffset - bouncePx
                 else -> Float.MAX_VALUE
@@ -277,9 +290,13 @@ private fun SearchResults(
     ) { text ->
         // Freeze the inputs during exit. The overlay releases this cache when it closes.
         val query = (exit?.query ?: text).trim()
-        val source = if (expanded) entries else remember { entries }
+        val source = if (expanded) groups else remember { groups }
         val results = remember(source, query) {
-            if (query.isEmpty()) emptyList() else source.filter { it.matches(query) }
+            if (query.isEmpty()) return@remember emptyList<SearchGroup>()
+            source.mapNotNull { group ->
+                val matches = group.rows.filter { it.matches(query) }
+                if (matches.isEmpty()) null else group.copy(rows = matches)
+            }
         }
         LaunchedEffect(query) {
             if (resultList.firstVisibleItemIndex != 0 || resultList.firstVisibleItemScrollOffset != 0) {
@@ -297,30 +314,30 @@ private fun SearchResults(
             overscrollEffect = null,
             contentPadding = PaddingValues(top = top)
         ) {
-            when {
-                query.isEmpty() && recent.isNotEmpty() -> item {
-                    ArrowPreference(
-                        title = "Restore last search",
-                        summary = recent,
-                        enabled = expanded,
-                        onClick = { queryState.setTextAndPlaceCursorAtEnd(recent) }
-                    )
+            if (results.isNotEmpty()) {
+                searchGroups(results, enabled = expanded, onResult = onClose)
+            } else {
+                item(key = SEARCH_STATUS) {
+                    if (query.isEmpty() && recent.isNotEmpty()) {
+                        Card(modifier = Modifier.padding(12.dp)) {
+                            ArrowPreference(
+                                title = "Restore last search",
+                                summary = recent,
+                                enabled = expanded,
+                                onClick = { queryState.setTextAndPlaceCursorAtEnd(recent) }
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = if (query.isEmpty()) {
+                                "Enter a search term"
+                            } else {
+                                "No matching settings. Try a different term."
+                            },
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp)
+                        )
+                    }
                 }
-                results.isEmpty() -> item {
-                    Text(
-                        text = if (query.isEmpty()) {
-                            "Enter a search term"
-                        } else {
-                            "No matching settings. Try a different term."
-                        },
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-                else -> searchRows(
-                    entries = results,
-                    enabled = expanded,
-                    onResult = onClose
-                )
             }
         }
     }

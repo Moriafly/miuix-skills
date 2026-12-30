@@ -91,7 +91,10 @@ Set `targetSdk` according to the app's release plan. `minSdk` determines which A
 
 **Back handling:** The starter’s name dialog registers a `NavigationBackHandler`. On Android, provide a `NavigationEventDispatcherOwner` through the host, for example `ComponentActivity` with `androidx.activity:activity-compose:1.13.1`. In a mixed View/Compose or custom host, check `LocalNavigationEventDispatcherOwner.current`. Open the dialog, dismiss it with system Back and reopen it.
 
-**Window:** Call `enableEdgeToEdge()` and `setContent` in the Activity. For text input, check `android:windowSoftInputMode="adjustResize"`. Standalone pages fill the window. Embedded pages account for the [remaining insets](layout.md#insets).
+**Window:** Call `enableEdgeToEdge()` and `setContent` in the Activity. Standalone pages fill the window. Embedded pages account for the [remaining insets](layout.md#insets).
+
+<a id="ime"></a>
+**Keyboard insets:** For edge-to-edge Compose screens with text input, set `android:windowSoftInputMode="adjustResize"` on each host `<activity>` in `AndroidManifest.xml` so Compose receives IME insets. Check the merged manifest, especially if a separate Activity hosts the settings screen.
 
 **System bar icons:** If the app can switch between light and dark modes independently of the system, have the window host update the icons based on the actual color behind the bars. For example, if `surface` fills the page, put this inside `SettingsTheme` but outside `SettingsScreen`:
 

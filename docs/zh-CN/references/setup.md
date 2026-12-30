@@ -93,7 +93,10 @@ compileSdk {
 
 **返回宿主**：模板的名称弹窗会注册 `NavigationBackHandler`。Android 宿主须提供 `NavigationEventDispatcherOwner`，例如使用 `androidx.activity:activity-compose:1.13.1` 的 `ComponentActivity`。混合 View 或自定义宿主先检查 `LocalNavigationEventDispatcherOwner.current` 是否可用，再打开弹窗，用系统返回关闭并重新打开。
 
-**窗口**：Activity 用 `enableEdgeToEdge()` 和 `setContent`。有输入框时检查 `android:windowSoftInputMode="adjustResize"`。独立页面铺满窗口，嵌入页面按[剩余安全区](layout.md#insets)布局。
+**窗口**：Activity 用 `enableEdgeToEdge()` 和 `setContent`。独立页面铺满窗口，嵌入页面按[剩余安全区](layout.md#insets)布局。
+
+<a id="ime"></a>
+**键盘避让**：对于含输入框的边到边 Compose 页面，在 `AndroidManifest.xml` 中为每个宿主 `<activity>` 设置 `android:windowSoftInputMode="adjustResize"`，让 Compose 收到 IME 边距。核对合并后的清单，尤其是由独立 Activity 承载设置页时。
 
 **系统栏图标**：应用能独立切换明暗时，由窗口宿主按系统栏背后的实际底色更新图标。以页面 `surface` 铺底为例，在 `SettingsTheme` 内、`SettingsScreen` 外设置：
 

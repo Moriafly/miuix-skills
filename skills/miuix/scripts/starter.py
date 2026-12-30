@@ -43,6 +43,7 @@ def main():
     files = [
         (shared, ASSETS / "Settings.kt"),
         (shared, ASSETS / "DialogFocus.kt"),
+        (shared, ASSETS / "NavigationPager.kt"),
         (shared, ASSETS / args.theme / "SettingsShell.kt"),
     ]
     if args.window:

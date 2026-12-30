@@ -1,6 +1,7 @@
 package demo.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -32,19 +34,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -158,6 +159,12 @@ fun SettingsScreen(
     )
 }
 
+internal class SettingsTab(
+    val title: String,
+    val list: LazyListState,
+    val scroll: ScrollBehavior
+)
+
 // Retain interaction state above the style boundary. Each shell owns only its visual surfaces.
 internal class SettingsPage(
     val value: Settings,
@@ -167,13 +174,13 @@ internal class SettingsPage(
     val wide: Boolean,
     val expandRail: Boolean,
     val runtimeShaderSupported: Boolean,
-    val tab: Int,
-    val onSelect: (Int) -> Unit,
+    val navigation: TabNavigation,
     val editor: NameEditor,
-    val list: LazyListState,
-    val scroll: ScrollBehavior,
-    val pages: SaveableStateHolder
+    val profile: SettingsTab,
+    val appearance: SettingsTab
 ) {
+    val tab: Int get() = navigation.selectedPage
+    val canNavigate: Boolean get() = !editor.editing && !editor.focus.active
     val blurActive = value.blurEnabled && runtimeShaderSupported
     val smoothCornersActive = value.smoothCorners && runtimeShaderSupported
 }
@@ -188,13 +195,10 @@ internal fun SettingsHost(
     runtimeShaderSupported: Boolean = isRuntimeShaderSupported(),
     shell: @Composable SettingsPage.() -> Unit = { Os3Shell() }
 ) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(1) }
+    val navigation = rememberTabNavigation(rememberPagerState(initialPage = 1) { tabs.size })
     val editor = rememberNameEditor()
-    val profileList = rememberLazyListState()
-    val appearanceList = rememberLazyListState()
-    val profileScroll = MiuixScrollBehavior()
-    val appearanceScroll = MiuixScrollBehavior()
-    val pages = rememberSaveableStateHolder()
+    val profile = SettingsTab(tabs[0], rememberLazyListState(), MiuixScrollBehavior())
+    val appearance = SettingsTab(tabs[1], rememberLazyListState(), MiuixScrollBehavior())
     // Supply original insets. Only the breakpoint calculation needs explicit subtraction.
     val safe = windowInsets ?: settingsInsets()
     val consumed = remember { MutableWindowInsets() }
@@ -213,7 +217,6 @@ internal fun SettingsHost(
         val wide = ADAPTIVE_LAYOUT && usableWidth >= 600.dp &&
             (maxWidth >= 840.dp || maxHeight < maxWidth * 1.2f)
         val useDefaultBottomInsets = windowInsets == null && consumed.getBottom(density) == 0
-        val profile = selectedTab == 0
         SettingsPage(
             value = value,
             onChange = onChange,
@@ -222,12 +225,10 @@ internal fun SettingsHost(
             wide = wide,
             expandRail = maxWidth >= 1200.dp,
             runtimeShaderSupported = runtimeShaderSupported,
-            tab = selectedTab,
-            onSelect = { selectedTab = it },
+            navigation = navigation,
             editor = editor,
-            list = if (profile) profileList else appearanceList,
-            scroll = if (profile) profileScroll else appearanceScroll,
-            pages = pages
+            profile = profile,
+            appearance = appearance
         ).shell()
     }
 }
@@ -312,66 +313,90 @@ internal fun Modifier.settingsContentPadding(
 internal fun SettingsPage.SettingsScaffold(
     horizontalInsets: WindowInsets,
     backdrop: LayerBackdrop?,
-    topBar: @Composable () -> Unit,
+    topBar: @Composable SettingsTab.(LayerBackdrop?) -> Unit,
     bottomBar: @Composable () -> Unit,
+    swipeEnabled: Boolean,
     railPadding: PaddingValues? = null,
     modePicker: @Composable () -> Unit
 ) {
-    val bar = scroll.state
-    val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it } }
     Scaffold(
         containerColor = Color.Transparent,
-        contentWindowInsets = safe.only(WindowInsetsSides.Vertical),
-        topBar = topBar,
+        contentWindowInsets = safe.only(WindowInsetsSides.Bottom),
         bottomBar = bottomBar
-    ) { padding ->
-        // The recording already fills its background. Keep horizontal insets inside it.
-        val surface = if (backdrop == null) {
-            Modifier.background(MiuixTheme.colorScheme.surface)
-        } else {
-            Modifier.layerBackdrop(backdrop)
-        }
-        Box(
+    ) { outer ->
+        // The fixed bottom bar samples the moving pages, including their headers.
+        TabPager(
+            state = navigation.state,
             modifier = Modifier
                 .fillMaxSize()
-                .then(surface)
-                .settingsContentPadding(
-                    horizontalInsets = horizontalInsets,
-                    railPadding = railPadding
-                ),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            pages.SaveableStateProvider(
-                key = tab
-            ) {
-                LazyColumn(
-                    state = list,
-                    modifier = Modifier
-                        .widthIn(max = 840.dp)
-                        .fillMaxSize()
-                        // The bar scrolls first. The outer spring takes the remainder.
-                        .overScrollVertical(onOffsetChanged = onOverscroll)
-                        .nestedScroll(scroll.nestedScrollConnection)
-                        .consumeWindowInsets(padding),
-                    overscrollEffect = null,
-                    contentPadding = padding
-                ) {
-                    if (tab == 1) {
-                        item {
-                            SmallTitle(text = "Appearance")
-                        }
+                .then(if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop)),
+            swipeEnabled = swipeEnabled
+        ) { index ->
+            val current = if (index == 0) profile else appearance
+            val active = index == navigation.state.settledPage
+            val body = rememberBodySource(blurActive)
+            val bar = current.scroll.state
+            val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it } }
+            Scaffold(
+                modifier = Modifier
+                    .focusProperties { onEnter = { if (!active) cancelFocusChange() } }
+                    .focusGroup()
+                    .then(if (active) Modifier else Modifier.clearAndSetSemantics { }),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0),
+                topBar = { current.topBar(body) }
+            ) { inner ->
+                // Both scaffolds already account for consumed insets. Read their sizes in layout.
+                val padding = remember(inner, outer) {
+                    object : PaddingValues by inner {
+                        override fun calculateBottomPadding() = outer.calculateBottomPadding()
                     }
+                }
+                // The recording already fills its background. Keep horizontal insets inside it.
+                val surface = if (body == null) {
+                    Modifier.background(MiuixTheme.colorScheme.surface)
+                } else {
+                    Modifier.layerBackdrop(body)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(surface)
+                        .settingsContentPadding(
+                            horizontalInsets = horizontalInsets,
+                            railPadding = railPadding
+                        ),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    LazyColumn(
+                        state = current.list,
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxSize()
+                            // The bar scrolls first. The outer spring takes the remainder.
+                            .overScrollVertical(onOffsetChanged = onOverscroll)
+                            .nestedScroll(current.scroll.nestedScrollConnection)
+                            .consumeWindowInsets(padding),
+                        overscrollEffect = null,
+                        contentPadding = padding
+                    ) {
+                        if (index == 1) {
+                            item {
+                                SmallTitle(text = "Appearance")
+                            }
+                        }
 
-                    item {
-                        Card(
-                            modifier = Modifier.padding(
-                                start = 12.dp,
-                                top = if (tab == 0) 12.dp else 0.dp,
-                                end = 12.dp,
-                                bottom = 12.dp
-                            )
-                        ) {
-                            SettingsRows(modePicker)
+                        item {
+                            Card(
+                                modifier = Modifier.padding(
+                                    start = 12.dp,
+                                    top = if (index == 0) 12.dp else 0.dp,
+                                    end = 12.dp,
+                                    bottom = 12.dp
+                                )
+                            ) {
+                                SettingsRows(index, modePicker)
+                            }
                         }
                     }
                 }
@@ -381,8 +406,8 @@ internal fun SettingsPage.SettingsScaffold(
 }
 
 @Composable
-private fun SettingsPage.SettingsRows(modePicker: @Composable () -> Unit) {
-    if (tab == 0) {
+private fun SettingsPage.SettingsRows(index: Int, modePicker: @Composable () -> Unit) {
+    if (index == 0) {
         ArrowPreference(
             title = "Display name",
             summary = value.name,

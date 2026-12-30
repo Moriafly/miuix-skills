@@ -1,31 +1,19 @@
 package demo.settings
 
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.PagerScope
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
-import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 private val mailboxTabs = listOf("Inbox", "Archive")
 
@@ -35,10 +23,11 @@ internal fun TabPagerHost(
     archive: List<String>,
     modifier: Modifier = Modifier,
     crossAxisEnabled: Boolean = true,
-    navigationEnabled: Boolean = true
+    navigationEnabled: Boolean = true,
+    swipeEnabled: Boolean = true
 ) {
     val pagerState = rememberPagerState { mailboxTabs.size }
-    val scope = rememberCoroutineScope()
+    val navigation = rememberTabNavigation(pagerState)
     val mode = if (crossAxisEnabled) {
         PagerInterceptionMode.CrossAxis
     } else {
@@ -50,11 +39,9 @@ internal fun TabPagerHost(
     ) {
         TabRow(
             tabs = mailboxTabs,
-            selectedTabIndex = pagerState.currentPage,
+            selectedTabIndex = navigation.selectedPage,
             onTabSelected = { index ->
-                if (navigationEnabled && index != pagerState.targetPage) {
-                    scope.launch { pagerState.springAnimateToPage(index) }
-                }
+                if (navigationEnabled) navigation.select(index)
             }
         )
 
@@ -62,7 +49,7 @@ internal fun TabPagerHost(
             state = pagerState,
             modifier = Modifier.weight(1f),
             mode = mode,
-            swipeEnabled = navigationEnabled
+            swipeEnabled = navigationEnabled && swipeEnabled
         ) { page ->
             val messages = if (page == 0) inbox else archive
             LazyColumn(
@@ -82,49 +69,4 @@ internal fun TabPagerHost(
             }
         }
     }
-}
-
-@Composable
-internal fun TabPager(
-    state: PagerState,
-    modifier: Modifier = Modifier,
-    mode: PagerInterceptionMode = PagerInterceptionMode.CrossAxis,
-    swipeEnabled: Boolean = true,
-    pageContent: @Composable PagerScope.(Int) -> Unit
-) {
-    val flingBehavior = PagerDefaults.flingBehavior(
-        state = state,
-        snapAnimationSpec = PagerNavigationSpringSpec
-    )
-
-    // Keep the nearest page if a gesture change interrupts snapping.
-    LaunchedEffect(state, mode, swipeEnabled) {
-        if (state.pageCount > 0 &&
-            (state.isScrollInProgress || state.currentPageOffsetFraction != 0f)
-        ) {
-            state.requestScrollToPage(state.currentPage)
-        }
-    }
-
-    HorizontalPager(
-        state = state,
-        modifier = modifier.pagerGestureOverride(
-            pagerState = state,
-            flingBehavior = flingBehavior,
-            mode = mode,
-            enabled = swipeEnabled
-        ),
-        userScrollEnabled = swipeEnabled && mode == PagerInterceptionMode.Native,
-        pageNestedScrollConnection = if (mode == PagerInterceptionMode.CrossAxis) {
-            PagerGestureNestedScrollConnection
-        } else {
-            PagerDefaults.pageNestedScrollConnection(
-                state = state,
-                orientation = Orientation.Horizontal
-            )
-        },
-        flingBehavior = flingBehavior,
-        beyondViewportPageCount = 1,
-        pageContent = pageContent
-    )
 }

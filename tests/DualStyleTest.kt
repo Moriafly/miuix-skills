@@ -6,9 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -25,6 +31,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,6 +39,35 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DualStyleTest {
+    @Test
+    fun expandedPlainRailUsesMotionAndSwitchingStyleKeepsTheDestination() = runSkikoComposeUiTest(
+        size = Size(1320f, 900f)
+    ) {
+        var style by mutableStateOf(SettingsStyle.OS3)
+        setContent {
+            DualStyle(
+                value = Settings(blurEnabled = false),
+                onChange = {},
+                style = style,
+                modifier = Modifier.size(1260.dp, 820.dp),
+                windowInsets = WindowInsets(0)
+            )
+        }
+        val heading = onNodeWithText("Appearance")
+        val start = heading.assertIsDisplayed().getUnclippedBoundsInRoot().left
+        mainClock.autoAdvance = false
+        onNode(hasText("Profile") and hasClickAction()).performClick()
+        mainClock.advanceTimeBy(64)
+        assertTrue(heading.getUnclippedBoundsInRoot().left > start)
+        mainClock.autoAdvance = true
+        val displayName = onNodeWithText("Display name")
+        displayName.assertIsDisplayed()
+        runOnIdle { style = SettingsStyle.OS4 }
+        displayName.assertIsDisplayed()
+        onNodeWithContentDescription("Collapse navigation rail").assertIsDisplayed()
+        onNodeWithContentDescription("Profile").assertIsSelected()
+    }
+
     @Test
     fun switchingDuringEditingRetainsTheTabAndDraftAndCommitsOnce() = runComposeUiTest {
         var style by mutableStateOf(SettingsStyle.OS3)
@@ -89,7 +125,9 @@ class DualStyleTest {
         onNodeWithText("Smooth corners").performSemanticsAction(SemanticsActions.OnClick)
         val heading = onNodeWithText("Appearance")
         val expanded = heading.getUnclippedBoundsInRoot().top
-        onNode(hasScrollToIndexAction()).performTouchInput {
+        onNode(
+            hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        ).performTouchInput {
             swipeUp(
                 startY = centerY,
                 endY = centerY - 160f

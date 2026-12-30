@@ -29,7 +29,7 @@
 | OS3 / OS4 迁移 | 保留交互和业务状态，按[组件对照](docs/zh-CN/references/surfaces.md)替换视觉实现 |
 | 主题和能力回退 | [明暗、Monet、圆角和模糊](docs/zh-CN/references/theme.md)分别处理用户选择与生效值 |
 | 栏位、表单与双栏 | [可用空间](docs/zh-CN/references/layout.md)决定布局，处理安全区、折叠标题、横纵回弹、RTL 与大字体 |
-| 在可滚动的列表之间横滑切页 | 模板通过点击切换标签。需要横滑时，按交互选择[跨轴拦截或原生翻页](docs/zh-CN/references/layout.md#pager)，与栏位样式无关 |
+| 切换同级页面 | 模板的点击与横滑共用[分页容器](docs/zh-CN/references/layout.md#pager)。OS4 侧栏展开时点击即时切页，其他栏位点击采用弹簧转场。横滑方式单独选择。 |
 | 纯色、重影或接缝 | 核对[普通栏模糊](docs/zh-CN/references/blur.md)、[玻璃采样范围](docs/zh-CN/references/surfaces.md#sampling)和[分组补色](docs/zh-CN/references/groups.md) |
 | 设置与输入 | [Preference 与选择器](docs/zh-CN/references/preferences.md)处理开关、复选、单选、分组下拉、滑杆与精确输入 |
 | 表面层级与键盘 | [弹窗、底部面板、菜单和搜索](docs/zh-CN/references/overlays.md)分别处理焦点、读屏、提交和退出 |
@@ -53,7 +53,7 @@
 | [NotesHost.kt](skills/miuix/assets/examples/NotesHost.kt) | 详情导航、返回与转场圆角 |
 | [ScalePreference.kt](skills/miuix/assets/examples/ScalePreference.kt) | 百分比滑杆、输入校验和确认 |
 | [SyncPolicy.kt](skills/miuix/assets/examples/SyncPolicy.kt) | 带说明的单选弹窗 |
-| [TabPager.kt](skills/miuix/assets/examples/TabPager.kt) | 标签栏和两个列表共用分页容器，切换手势模式，在切页中断后重新对齐 |
+| [TabPager.kt](skills/miuix/assets/examples/TabPager.kt) | 配合 [NavigationPager.kt](skills/miuix/assets/NavigationPager.kt) 连接标签栏和两个列表。支持仅点击或同时允许横滑、切换手势模式及中断后重新对齐。 |
 
 <a id="checks"></a>
 ## 验证与复现

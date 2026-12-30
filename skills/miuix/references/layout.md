@@ -24,7 +24,7 @@ In `adaptive` mode with no side insets, `600 × 720 dp` uses a bottom bar and `6
 <a id="hierarchy"></a>
 ## Navigation hierarchy
 
-Use this structure for multiple peer pages and a detail stack. A single page can omit the stack and peer navigation. If users switch tabs only by tapping, the top app bar and bottom bar can share a page `Scaffold` as in the starter.
+For peer pages with a detail stack, keep navigation outside the moving pages. A single page can omit peer navigation and the stack.
 
 ```text
 Root theme → Miuix Scaffold (contentWindowInsets = WindowInsets(0) when hosting overlays only)
@@ -37,7 +37,7 @@ Root theme → Miuix Scaffold (contentWindowInsets = WindowInsets(0) when hostin
 └─ Root popup host (menus, dialogs, bottom sheets and scrims)
 ```
 
-- **Tabs:** Keep the stack and selected ID outside the layout branches. The [fixed-tab starter](../assets/Settings.kt) saves the selection with `rememberSaveable`. Each page retains its own list and top app bar scroll state. Wrap only the page content in `SaveableStateProvider`. Keep the shared `Scaffold`, bottom bar and recording layer mounted so the indicator animates from its previous position. For [swipeable tabs](#pager), share one `PagerState` between gestures and taps. [Locate dynamic tabs by ID](navigation.md#tabs).
+- **Tabs:** Keep the back stack and page selection above the layout branches. The [starter](../assets/Settings.kt) uses `rememberPagerState` across bar, rail and style changes. Each page has its own list, top app bar and scroll behavior. Keep the outer `Scaffold`, navigation control and its recording layer mounted during [page changes](#pager). [Locate dynamic tabs by ID](navigation.md#tabs).
 - **Content:** Always host the same stack in the same `NavDisplay`. Keep the content host at the same call site. If it needs to move, use `remember` to retain `movableContentOf` and move the entire host. Reusing just the same composable function and `PagerState` can still recreate lists and drafts within pages. During transitions, each page keeps its own list, scroll behavior and top app bar backdrop.
 - **Navigation rail:** Use the default expansion state on first entry or when crossing the expansion breakpoint. Within the same range, prefer restoring the user’s manual choice. The [OS4 starter](../assets/os4/SettingsShell.kt) saves the previous breakpoint range. Its `LaunchedEffect` updates the expansion state only when the range changes.
 - **Overlays:** Keep the root `popupHost`. Overlays that support `renderInRootScaffold` use the root host by default. Only set `popupHost = {}` on an inner scaffold if all its overlays have another host. Place menus drawn directly in `BoxScope` outside the [sampling area](surfaces.md#sampling) and leave enough room to display them in full.
@@ -61,7 +61,7 @@ For example, if the system bottom inset is `48.dp` and the parent handles `20.dp
 | [OS3 navigation rail](../assets/os3/SettingsShell.kt) | `NavigationRail` takes up width in a `Row` and handles the start, top and bottom insets. The `weight(1f)` content consumes the start inset already accounted for and keeps the end inset. For a blurred top app bar, record the entire remaining pane. |
 | [OS4 navigation rail](../assets/os4/SettingsShell.kt) | `GlassNavigationRail` floats over the content. Keep the background and recording layer full width. First apply `windowInsetsPadding` for system insets, then use separate layout padding to reserve `(Margin + ExpandedWidth) * progress` on the start side. For a custom rail, substitute its actual width. |
 | Top and bottom bars | Use the height measured by `Scaffold` for each bar, or the corresponding safe inset for an empty slot. With `defaultWindowInsetsPadding = false`, both top app bars still handle unconsumed top `systemBars` but leave horizontal insets to you. For the glass bar, also account for the top cutout, caption bar, and `MinTopInset`. Mark any insets handled by the parent as consumed. |
-| Content | The starter passes `safe.only(WindowInsetsSides.Vertical)` to the page `Scaffold`. The content container handles horizontal insets. Apply list padding through `contentPadding` and mark the space as consumed with `consumeWindowInsets`. |
+| Content | In the starter, the outer `Scaffold` handles `safe.only(WindowInsetsSides.Bottom)` and the bottom bar. Each page takes its top padding from its own `Scaffold` and its bottom padding from the outer one. The content container handles horizontal insets. Apply the combined padding once with `contentPadding` and `consumeWindowInsets`. |
 
 **Nested scaffolds:** Let the pager fill the pane and pass the outer bottom bar’s `PaddingValues` to each page’s scrollable content. If both scaffolds return full padding measured from the same origin, use `remember(inner, outer) { mergeEdges(inner, outer) }` to take the maximum on each edge during layout. See [MergeEdges.kt](../assets/examples/MergeEdges.kt).
 
@@ -151,9 +151,11 @@ LazyColumn(
 Test overscroll by dragging and holding. Use a mouse wheel, keyboard, or trackpad wheel events to verify normal scrolling.
 
 <a id="pager"></a>
-## Cross-axis interception in a horizontal pager
+## Peer pages and cross-axis gestures
 
-Prefer cross-axis interception when users swipe between tabs with vertically scrolling lists. A horizontal swipe can switch tabs while a list is still flinging. A vertical drag on the incoming page can scroll its list before the pager snaps into place. Let the **direction of the new drag** determine which component handles it. The tap-only starter doesn't need a pager.
+For a small set of peer destinations on a bottom bar or rail, prefer `HorizontalPager` when a horizontal transition helps users follow the change. Keep the bar or rail in place and move each page with its own header. A tap can animate between pages even when swipes are disabled. Choose [tap motion](navigation.md#tabs) and swipe permission separately.
+
+For swipeable pages with vertical lists, prefer cross-axis interception. A horizontal swipe can take over during a vertical fling. A vertical drag on the incoming page can scroll its list before the pager settles. Let the new drag direction decide which component handles it.
 
 ### Configure one horizontal gesture handler
 
@@ -169,12 +171,12 @@ Pass the same `PagerState` and `flingBehavior` instance to the modifier and the 
 
 ### Connect tabs and lists
 
-Copy [TabPager.kt](../assets/examples/TabPager.kt) into a module with Compose Foundation and `miuix-ui`. In a pane with bounded height under `MiuixTheme`, call `TabPagerHost(inbox, archive)` with two lists of message titles. The host uses `TabRow` as a primary category bar and a separate `LazyColumn` per page; select the matching [tab row](surfaces.md#tabs) for secondary switches or OS4 screens. If the app already has a [tab host](navigation.md#tabs), reuse its state and call `TabPager` directly. Neither component needs `miuix-nav` or Glass.
+The starter includes [NavigationPager.kt](../assets/NavigationPager.kt). To use the [mailbox example](../assets/examples/TabPager.kt), place both files in the same module and package with Compose Foundation and `miuix-ui`. Under `MiuixTheme`, call `TabPagerHost(inbox, archive)` in a pane with bounded height. It pairs a primary `TabRow` with one `LazyColumn` per page. Choose a [tab row](surfaces.md#tabs) by role and style. With an existing host, pass its `PagerState` directly to `TabPager`.
 
-The example uses `PagerDefaults.flingBehavior` with `snapAnimationSpec = PagerNavigationSpringSpec` to match the spring used for tab taps. It sets `beyondViewportPageCount = 1` to lay out one extra page on each side. Preloading costs extra layout work. It isn't required for cross-axis interception and can't replace the nested scroll connection.
+The shared pager uses `PagerDefaults.flingBehavior` with `snapAnimationSpec = PagerNavigationSpringSpec` so swipes settle with the same spring as animated taps. It sets `beyondViewportPageCount = 1` to lay out one extra page on each side. Choose preloading by layout cost. Cross-axis interception relies on the gesture handler and nested scroll connection.
 
 - **Gesture preference:** The example defaults to cross-axis interception. Keep an existing app's defaults and storage policy. If users can [switch modes](preferences.md#rows), [save their choice](setup.md#state) independently of blur, smooth corners and shader support. Apply it immediately through `crossAxisEnabled`. Turning it off restores native paging.
-- **Temporary blocking:** While an [overlay owns input](overlays.md#dialogs), pass `navigationEnabled = false` without changing the preference. The host blocks tab taps as well as passing `swipeEnabled = false` to the pager. Disabling swipes alone still allows programmatic navigation.
+- **Input policy:** In `TabPagerHost`, pass `swipeEnabled = false` to keep tap navigation only. While an [overlay owns input](overlays.md#dialogs), pass `navigationEnabled = false` to pause both taps and swipes. Keep the user’s gesture preference intact.
 - **Interrupted snap:** Removing a gesture handler can leave a partial offset even if the page index hasn't changed. Check `isScrollInProgress` and `currentPageOffsetFraction` when the mode or input permission changes, not on every animation frame. For tabs in a fixed order, this example uses `requestScrollToPage` to align the nearest page. If the product cancels unfinished navigation, restore the last confirmed tab by ID instead.
 
 ## Choose width based on content

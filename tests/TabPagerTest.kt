@@ -128,6 +128,24 @@ class TabPagerTest {
     }
 
     @Test
+    fun disablingSwipesKeepsTapNavigation() = runComposeUiTest {
+        setContent {
+            SettingsTheme(Settings()) {
+                TabPagerHost(
+                    inbox = listOf("Inbox message"),
+                    archive = listOf("Archived message"),
+                    swipeEnabled = false,
+                    modifier = Modifier.size(width = 360.dp, height = 480.dp)
+                )
+            }
+        }
+        onNodeWithText("Inbox message").performTouchInput { swipeLeft() }
+        onNodeWithText("Inbox message").assertIsDisplayed()
+        onNodeWithText("Archive").performClick()
+        onNodeWithText("Archived message").assertIsDisplayed()
+    }
+
+    @Test
     fun firstVerticalDragScrollsTheIncomingListDuringTheSnap() = runComposeUiTest {
         showTabs()
         val tabs = onNodeWithTag("tabs")

@@ -1,5 +1,7 @@
 package demo.settings
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -7,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -39,6 +43,63 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class GlassNavigationTest {
+    @Test
+    fun pageMotionFollowsTheVisibleRailRatherThanWindowWidth() = runSkikoComposeUiTest(
+        size = Size(1320f, 900f)
+    ) {
+        var width by mutableStateOf(900.dp)
+        setContent {
+            SettingsApp(
+                value = Settings(blurEnabled = false),
+                onChange = {},
+                modifier = Modifier.size(width, 820.dp),
+                windowInsets = WindowInsets(0)
+            )
+        }
+        val profile = onNodeWithContentDescription("Profile")
+        val settings = onNodeWithContentDescription("Settings")
+        val expand = onNodeWithContentDescription("Expand navigation rail")
+        val collapse = onNodeWithContentDescription("Collapse navigation rail")
+        val heading = onNodeWithText("Appearance")
+        val name = onNodeWithText("Display name")
+
+        fun expectAnimatedTap() {
+            val left = heading.assertIsDisplayed().getUnclippedBoundsInRoot().left
+            mainClock.autoAdvance = false
+            profile.performClick()
+            mainClock.advanceTimeBy(64)
+            profile.assertIsSelected()
+            assertTrue(heading.getUnclippedBoundsInRoot().left > left)
+            mainClock.autoAdvance = true
+            name.assertIsDisplayed()
+        }
+
+        fun expectInstantTap() {
+            mainClock.autoAdvance = false
+            settings.performClick()
+            mainClock.advanceTimeBy(64)
+            settings.assertIsSelected()
+            val position = heading.assertIsDisplayed().getUnclippedBoundsInRoot()
+            mainClock.autoAdvance = true
+            assertEquals(position, heading.getUnclippedBoundsInRoot())
+        }
+
+        expand.assertIsDisplayed()
+        expectAnimatedTap()
+        expand.performClick()
+        collapse.assertIsDisplayed()
+        expectInstantTap()
+        collapse.performClick()
+        expand.assertIsDisplayed()
+        expectAnimatedTap()
+        runOnIdle { width = 1260.dp }
+        collapse.assertIsDisplayed()
+        expectInstantTap()
+        collapse.performClick()
+        expand.assertIsDisplayed()
+        expectAnimatedTap()
+    }
+
     @Test
     fun actionsReturnToTheSelectedDestination() = runComposeUiTest {
         var selecting by mutableStateOf(false)

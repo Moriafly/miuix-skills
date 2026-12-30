@@ -18,7 +18,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertCountEquals
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -48,7 +51,10 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
@@ -63,6 +69,56 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SettingsTest {
     @Test
+    fun bottomBarTracksRapidTapsAndSwipingRestoresTheCollapsedHeader() = runComposeUiTest {
+        setContent {
+            SettingsApp(
+                value = Settings(blurEnabled = false),
+                onChange = {},
+                modifier = Modifier.size(width = 390.dp, height = 720.dp),
+                windowInsets = WindowInsets(0)
+            )
+        }
+        val profile = onNode((hasText("Profile") or hasContentDescription("Profile")) and hasClickAction())
+        val settings = onNode((hasText("Settings") or hasContentDescription("Settings")) and hasClickAction())
+        val heading = onNodeWithText("Appearance")
+        val start = heading.getUnclippedBoundsInRoot()
+        val bar = profile.getUnclippedBoundsInRoot()
+        mainClock.autoAdvance = false
+        profile.activate()
+        mainClock.advanceTimeBy(64)
+        profile.assertIsSelected()
+        val moving = heading.getUnclippedBoundsInRoot()
+        assertTrue(moving.left > start.left && moving.left < start.left + 390.dp)
+        assertEquals(bar, profile.getUnclippedBoundsInRoot())
+        settings.activate()
+        mainClock.autoAdvance = true
+        settings.assertIsSelected()
+        assertEquals(start, heading.getUnclippedBoundsInRoot())
+
+        val list = onNode(
+            hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        )
+        list.performTouchInput { swipeUp(startY = centerY, endY = centerY - 160f) }
+        val collapsed = heading.getUnclippedBoundsInRoot().top
+        assertTrue(collapsed < start.top)
+        list.performTouchInput { swipeRight() }
+        profile.assertIsSelected()
+        val row = onNodeWithText("Display name")
+        row.assertIsDisplayed().activate()
+        val field = onNode(hasSetTextAction())
+        field.assertIsFocused().performTextReplacement("Uncommitted")
+        // The scrim dismisses on release. The horizontal gesture belongs to the overlay.
+        onRoot().performTouchInput { swipe(Offset(360f, 75f), Offset(30f, 75f), 220) }
+        field.assertDoesNotExist()
+        row.assertTextContains("Guest")
+        profile.assertIsSelected()
+        row.assertIsFocused()
+        list.performTouchInput { swipeLeft() }
+        settings.assertIsSelected()
+        assertEquals(collapsed, heading.getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
     fun headerCollapsesOnScrollAndPinsOnlyAcrossTheAspectRatioBoundary() = runComposeUiTest {
         var height by mutableStateOf(720.dp)
         setContent {
@@ -73,7 +129,9 @@ class SettingsTest {
                 windowInsets = WindowInsets(0)
             )
         }
-        val list = onNode(hasScrollToIndexAction())
+        val list = onNode(
+            hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        )
 
         fun firstTitleTop() = onNodeWithText("Appearance").getUnclippedBoundsInRoot().top
         val expanded = firstTitleTop()
@@ -101,7 +159,9 @@ class SettingsTest {
                 windowInsets = WindowInsets(0)
             )
         }
-        val list = onNode(hasScrollToIndexAction())
+        val list = onNode(
+            hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        )
         val heading = onNodeWithText("Appearance")
         val start = heading.getUnclippedBoundsInRoot()
         val row = onNodeWithText("Color mode", useUnmergedTree = true).getUnclippedBoundsInRoot()

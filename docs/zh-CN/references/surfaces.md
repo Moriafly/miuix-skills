@@ -45,7 +45,7 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 <a id="dual-style"></a>
 ### 运行时切换样式
 
-从[单样式模板](setup.md)起步，保留一份 [Settings.kt](../../../skills/miuix/assets/Settings.kt) 和一份 [DialogFocus.kt](../../../skills/miuix/assets/DialogFocus.kt)。将 [DualStyle.kt](../../../skills/miuix/assets/examples/DualStyle.kt) 和两套样式实现放在同一源集、同一包。把 [OS3 文件](../../../skills/miuix/assets/os3/SettingsShell.kt)命名为 `Os3Shell.kt`，[OS4 文件](../../../skills/miuix/assets/os4/SettingsShell.kt)命名为 `Os4Shell.kt`，避免 JVM 文件类重名。合并两套依赖。
+从[单样式模板](setup.md)起步，保留一份 [Settings.kt](../../../skills/miuix/assets/Settings.kt)、[NavigationPager.kt](../../../skills/miuix/assets/NavigationPager.kt) 和 [DialogFocus.kt](../../../skills/miuix/assets/DialogFocus.kt)。将 [DualStyle.kt](../../../skills/miuix/assets/examples/DualStyle.kt) 和两套样式实现放在同一源集、同一包。把 [OS3 文件](../../../skills/miuix/assets/os3/SettingsShell.kt)命名为 `Os3Shell.kt`，[OS4 文件](../../../skills/miuix/assets/os4/SettingsShell.kt)命名为 `Os4Shell.kt`，避免 JVM 文件类重名。合并两套依赖。
 
 - 由模板提供主题时，用 `DualStyle(value, onChange, style)` 代替 `SettingsApp`。
 - 宿主已提供主题时（如 [SettingsWindow.kt](../../../skills/miuix/assets/desktop/SettingsWindow.kt)），在共享模块中把示例里的 `SettingsHost` 和 `when (style)` 提取为页面组件。用该组件代替 `SettingsScreen`，透传 `modifier` 和 `windowInsets`，避免再套一层 `SettingsTheme`。
@@ -78,11 +78,13 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 <a id="sampling"></a>
 ## OS4：谁读取哪一层
 
-`bars`、`behindRail` 和 `page` 是 [OS4 模板](../../../skills/miuix/assets/os4/SettingsShell.kt)中的采样源变量。录制范围应覆盖控件可能经过的整个区域，包括转场过程。
+`body`、`bars`、`behindRail` 和 `page` 是 [OS4 模板](../../../skills/miuix/assets/os4/SettingsShell.kt)中的采样源变量。录制范围应覆盖控件可能经过的整个区域，包括转场过程。
 
 | 使用方 | 录制内容 | 排除 |
 | --- | --- | --- |
-| 顶栏、底部导航栏、`GlassActionBar`、工具栏、FAB | `bars`：全宽不透明正文 | 各栏和 FAB 本身，包括正在退场的栏 |
+| 顶栏 | `body`：本页全宽的不透明正文 | 本页顶栏 |
+| 底部导航栏 | `bars`：切页中的[分页容器](layout.md#pager)，包含各页顶栏 | 底栏自身 |
+| `GlassActionBar`、工具栏、FAB | 控件背后的全部内容 | 控件自身及同一槽位中仍在退场的控件 |
 | 悬浮侧栏 | `behindRail`：页面和顶栏，包括转场画面 | 侧栏和窗口弹层 |
 | `GlassDialog`、`GlassBottomSheet` | `page`：整页，含所有可见的顶栏、底栏和侧栏 | 弹层宿主、遮罩和弹层自身 |
 | `GlassDropdownPreference`、`GlassDropdownPopup`、`GlassPopup` | 首选 `page`。局部源须覆盖菜单弹出、翻转和移动后的完整区域 | 当前弹层宿主及菜单自身 |
@@ -91,8 +93,8 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 | `GlassSearchOverlay` | 组件内部录制搜索内容。按[搜索布局](overlays.md#search)传入模糊开关、边距和滚动偏移 | 搜索栏及其模糊带 |
 
 1. 把 `layerBackdrop(page)` 挂在根 `Scaffold` 的内容容器上，让 `popupHost` 留在录制范围外。`GlassDropdownPreference` 默认 `renderInRootScaffold = true`，菜单可采样 `page`。若改用内层宿主，须将该宿主移出录制范围，或换用不包含它的采样源。
-2. [模糊生效](theme.md#blur)时创建采样源。每份源只挂一次 `layerBackdrop`，可供多个控件读取。正文先铺满窗格并填底，再避让侧栏和限宽。模板的 `bars` 用 `backgroundColor = surface`；`page` 和 `behindRail` 已包含完整正文，直接用 `rememberLayerBackdrop()`，宿主 `Scaffold` 设为透明。
-3. 底栏在 Pager 外时可单独录制 Pager，各页为自己的顶栏录制正文。遇到纯色或重影，先查录制顺序、采样范围和遮罩层数。横线若随列表接缝移动，查[拼接补色](groups.md)。
+2. [模糊生效](theme.md#blur)时创建采样源。每份源只挂一次 `layerBackdrop`，可供多个控件读取。正文先铺满窗格并填底，再避让侧栏和限宽。模板的 `body` 和 `bars` 用 `backgroundColor = surface`；`page` 和 `behindRail` 已包含完整正文，直接用 `rememberLayerBackdrop()`，宿主 `Scaffold` 设为透明。
+3. 遇到纯色或重影，先查录制顺序、采样范围和遮罩层数。横线若随列表接缝移动，查[拼接补色](groups.md)。
 
 <a id="fallback"></a>
 ### 模糊关闭时的回退

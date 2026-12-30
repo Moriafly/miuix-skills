@@ -71,7 +71,9 @@ NotesHost(fullScreen = !isInMultiWindowMode && !inPane)
 **目的地**回答“现在在哪一页”，切换后保留选中项。**操作**回答“现在做什么”，例如分享、归档。即使两者共用[底栏](layout.md#bottom-bar)，执行操作也应保留原目的地。图标按[用途](optional.md#icon-style)选。
 
 - **固定标签**：成员与顺序都固定时，可像[设置模板](../../../skills/miuix/assets/Settings.kt)一样保存下标。
-- **可横滑的标签**：[分页容器和标签控件](layout.md#pager)共用一个 `PagerState`。在共同宿主的组合中用 `rememberPagerState` 持有分页状态，用 `val scope = rememberCoroutineScope()` 取得协程作用域。在点击回调中，只有允许导航时才执行 `scope.launch { pagerState.springAnimateToPage(index) }`。由于 `currentPage` 在翻页越过中点后才更新，直接将其绑给栏位会让点按切页时的指示器延迟起动；若需要点击当帧立即移动指示器（例如 `GlassNavigationBar`），在点击时同步更新独立的选中索引，待程序滚动完成或让位于横滑后再按 `currentPage` 同步。页面停稳并对齐后仍按 `settledPage` 确认选中项。拖动中 `targetPage` 还会变化。不要因预加载页面就压入路由、上报选中事件或启用该页的操作和返回处理。
+- **同级目的地**：关联页面需要连续转场时，优先用[分页容器](layout.md#pager)。底栏、侧栏和横滑共用一个 `PagerState`。各目的地拥有独立历史时，沿用应用的导航宿主。
+- **点击切页**：模板中，点击底栏、OS3 普通侧栏或收起的 OS4 侧栏时，用 `springAnimateToPage` 做弹簧转场。OS4 侧栏展开时，用 `scrollToPage` 即时切换。玻璃侧栏可见时，在点击时读取 `rail.expanded`。宽度决定初始布局，`progress` 驱动侧栏动画。横滑权限单独控制。
+- **选中状态**：[NavigationPager.kt](../../../skills/miuix/assets/NavigationPager.kt) 用 `rememberCoroutineScope` 管理点击切页。点击时立即更新指示器，改选时取消上次动效，动画结束或让位于拖动后跟随 `currentPage`。拖动期间 `targetPage` 可能变化，页面对齐后以 `settledPage` 确认目的地。操作、焦点和返回由当前页处理，预加载只准备内容。
 - **动态标签**：选中项、快捷方式、深链和页面状态都用稳定 ID。底栏、侧栏和 Pager 共用可见列表。渲染时由 ID 查下标，点击或滑动结束后再取回 ID。隐藏前一项时，当前页随 ID 移到新下标；当前项已隐藏时按产品约定回到可见根页或提示用户。列表为空时显示空态。
 - **各标签独立返回**：在分支外为每个标签创建独立的控制器，并用 `rememberSaveableStateHolder()` 创建一个共享的状态持有者。只组合当前标签时，用 `pages.SaveableStateProvider(tab.id)` 包住 `NavDisplay`。Android 上的键须稳定、唯一且能存入 Bundle，例如 `String` 或 `Long`。`NotesHost` 的每个标签最多打开一篇笔记，附件展开状态按标签保存：从附件返回时保留，从列表新开笔记时重置。允许同栈多开时按页面实例区分。常驻 ViewModel 由稳定父级持有，或保留各标签宿主。
 - **Android 入口**：首次启动处理一次启动 `Intent`，宿主重建时优先恢复已有栈。`LaunchedEffect(Unit)` 随重建再次执行，需另行区分首次启动和恢复。每个新 `Intent` 都按导航约定处理，包括再次打开同一目标。

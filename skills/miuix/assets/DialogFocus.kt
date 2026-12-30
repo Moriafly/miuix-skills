@@ -38,7 +38,8 @@ internal class DialogFocus(
     val first = FocusRequester()
     val cancel = FocusRequester()
     val last = FocusRequester()
-    private var active by mutableStateOf(false)
+    var active by mutableStateOf(false)
+        private set
 
     // Only the page goes behind this boundary. The root popup host stays interactive.
     val background: Modifier

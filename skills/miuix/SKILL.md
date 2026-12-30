@@ -18,6 +18,7 @@ Reply in the user's language unless asked otherwise. Keep API names and identifi
 - **Product requirements** define the outcome. Keep the app's data, resources, navigation, callbacks, and accessibility semantics unless the requested change affects them.
 - **API constraints** define what's possible. Check the target module, resolved version, platform, and host. Explain any version differences and prefer a solution that works with the current dependencies. See [version checks](references/verify.md#version) and [upgrades](references/verify.md#upgrade).
 - **Design guidance** supports the interaction. Follow the app’s theme, layout, and similar screens. Distinguish changing UI libraries from switching the whole OS3/OS4 style or restyling one bar. Treat suggested entry points and example dimensions as design choices.
+- **Peer pages:** For peer destinations on a bottom bar or rail, prefer `HorizontalPager` when switching should feel continuous. Choose tap motion by the visible navigation control and decide separately whether to allow swipes. Preserve existing routing and independent back stacks.
 - **Starter recommendations** apply only when the product leaves a choice open. Choose the platform by UI module: a shared KMP module with an Android target still uses `kmp`. Start with `os3` and `adaptive`; choose `compact` to keep the bottom bar at every width. Pass all three choices explicitly, along with the package name and output directory. Ask only about decisions that affect the implementation.
 
 ## Choose a reference
@@ -28,7 +29,7 @@ Reply in the user's language unless asked otherwise. Keep API names and identifi
 | Build or migrate another page | Reuse the host. Combine [layout and scrolling](references/layout.md) with [components and materials](references/surfaces.md). For runtime switching, see [DualStyle.kt](assets/examples/DualStyle.kt). |
 | Change theme, corners, or blur | [Theme and device support](references/theme.md), [OS3 bar blur](references/blur.md), [OS4 backdrop layers](references/surfaces.md#sampling) |
 | Edit settings or lists | [Preference rows and pickers](references/preferences.md), [headings and joined cards](references/groups.md) |
-| Swipe between tabs or fix a missed first drag | [Pager and list gestures](references/layout.md#pager), [tab selection](references/navigation.md#tabs) |
+| Connect peer destinations or fix a missed first drag | [Pager layout and gestures](references/layout.md#pager), [tap motion and selection](references/navigation.md#tabs) |
 | Handle overlays, input, or search | [Modal focus and back](references/overlays.md#dialogs), [search entry points and transitions](references/overlays.md#search), OS4 example: [GlassSearch.kt](assets/examples/GlassSearch.kt) with [GroupedSettings.kt](assets/examples/GroupedSettings.kt) |
 | Change navigation, icons, or windows | [Routes and page state](references/navigation.md), [symbols](references/optional.md#symbols), [top app bar action spacing](references/optional.md#top-bar-actions), [desktop windows](references/optional.md#window) |
 | Debug or review | Trace the interaction through state, layout, drawing, and dismissal. Use the [checklist](references/verify.md) to report the trigger, location, impact, and fix. |

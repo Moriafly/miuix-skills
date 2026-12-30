@@ -26,7 +26,7 @@
 <a id="hierarchy"></a>
 ## 导航层级
 
-以下结构适用于多个同级页面和详情栈。单页可省去栈和同级导航。只用点击切换标签时，可像模板一样让顶底栏共用一个页面 `Scaffold`。
+多个同级页面共用详情栈时，将导航控件放在移动的页面之外。单页可省去同级导航和返回栈。
 
 ```text
 根主题 → Miuix Scaffold（仅承载浮层时 contentWindowInsets = WindowInsets(0)）
@@ -39,7 +39,7 @@
 └─ 根 popup host（含菜单、弹窗、底部面板和遮罩）
 ```
 
-- **标签**：在宽窄分支外持有导航栈和选中 ID。[固定标签模板](../../../skills/miuix/assets/Settings.kt) 用 `rememberSaveable` 保存选中项，每页保留自己的列表和顶栏滚动状态。`SaveableStateProvider` 只包正文；共享 `Scaffold`、底栏和录制层保持挂载，让指示器从原位置过渡。[支持横滑](#pager)时，手势与点击共用一个 `PagerState`。[动态标签按 ID 定位](navigation.md#tabs)。
+- **标签**：在宽窄分支外持有返回栈与页面选择状态。[模板](../../../skills/miuix/assets/Settings.kt)用 `rememberPagerState` 在底栏、侧栏和样式切换时保留当前页。各页独立持有列表、顶栏和滚动行为。[切页](#pager)期间，外层 `Scaffold`、导航控件及其录制层保持挂载。[动态标签按 ID 定位](navigation.md#tabs)。
 - **正文**：同一栈始终由同一个 `NavDisplay` 承载。保持正文宿主的调用位置；需要换位时，用 `remember` 持有 `movableContentOf`，移动整个宿主。仅复用同一个 Composable 函数和 `PagerState`，页内列表和草稿仍可能重建。转场中各页独立持有列表、滚动行为和顶栏采样源。
 - **侧栏**：首次进入或跨过展开断点时采用默认值。同一区间内优先恢复用户的手动选择。[OS4 模板](../../../skills/miuix/assets/os4/SettingsShell.kt) 保存上一次断点区间，`LaunchedEffect` 只在区间变化时更新展开状态。
 - **弹层**：保留根 `popupHost`。支持 `renderInRootScaffold` 的弹层默认由根宿主承载。只有内层弹层都有其他宿主时才可在内层设置 `popupHost = {}`。直接在 `BoxScope` 绘制的菜单放在[采样范围](surfaces.md#sampling)之外，给菜单留出完整显示区域。
@@ -63,7 +63,7 @@
 | [OS3 侧栏](../../../skills/miuix/assets/os3/SettingsShell.kt) | `NavigationRail` 在 `Row` 中占宽，处理 start 和上下安全区。`weight(1f)` 的内容消费已占的 start，保留 end。顶栏模糊生效时，录制整个剩余窗格。 |
 | [OS4 侧栏](../../../skills/miuix/assets/os4/SettingsShell.kt) | `GlassNavigationRail` 悬浮，背景和录制层保持全宽。先用 `windowInsetsPadding` 避开系统区，再用独立的布局内距在 start 侧留出 `(Margin + ExpandedWidth) * progress`。自定义侧栏时换成实际宽度。 |
 | 顶底栏 | 有栏用 `Scaffold` 实测栏高，空槽位保留对应安全区。设 `defaultWindowInsetsPadding = false` 后，两种顶栏仍会处理未消费的顶部 `systemBars`，水平避让由调用方负责。玻璃顶栏还需调用方处理顶部显示缺口、标题栏和 `MinTopInset`。父层已处理的边距要标记为已消费。 |
-| 正文 | 模板给页面 `Scaffold` 传 `safe.only(WindowInsetsSides.Vertical)`，内容容器负责水平避让。列表通过 `contentPadding` 应用边距，用 `consumeWindowInsets` 标记已消费的空间。 |
+| 正文 | 模板的外层 `Scaffold` 处理 `safe.only(WindowInsetsSides.Bottom)` 和底栏。各页从自己的 `Scaffold` 取顶距，从外层取底距，内容容器负责水平避让。列表用 `contentPadding` 应用合并后的边距一次，用 `consumeWindowInsets` 标记已消费的空间。 |
 
 **嵌套 Scaffold**：Pager 铺满窗格，将外层底栏的 `PaddingValues` 传给各页滚动内容。两层都以同一原点返回完整边距时，用 `remember(inner, outer) { mergeEdges(inner, outer) }` 在布局阶段逐边取最大值。见 [MergeEdges.kt](../../../skills/miuix/assets/examples/MergeEdges.kt)。
 
@@ -153,9 +153,11 @@ LazyColumn(
 验收回弹时按住拖动；用滚轮、键盘或触控板的滚轮事件验证普通滚动。
 
 <a id="pager"></a>
-## 横滑切页与跨轴拦截
+## 同级切页与跨轴手势
 
-标签页支持横向切换、页内列表纵向滚动时，优先使用跨轴拦截。列表还在惯性滚动时，可以横滑切页；新页还没停稳时，也能在已露出的区域竖滑列表。按**新一次拖动的方向**决定由哪个组件处理。仅通过点击切换标签的模板不需要 Pager。
+底栏或侧栏连接少量同级页面时，若横向转场有助于用户跟踪切换过程，优先用 `HorizontalPager`。导航栏保持原位，每页的顶栏随正文一起移动。仅允许点击时也可以保留切页动画。[点击切页动效](navigation.md#tabs)与横滑权限分别选择。
+
+页面允许横滑且包含纵向列表时，优先用跨轴拦截。列表惯性滚动时可以横滑切页；新页还在吸附时，也能在已露出的区域竖滑列表。由新一次拖动的方向决定哪个组件接管手势。
 
 ### 横向拖动只交给一个手势处理器
 
@@ -171,12 +173,12 @@ LazyColumn(
 
 ### 连接标签栏与列表
 
-将 [TabPager.kt](../../../skills/miuix/assets/examples/TabPager.kt) 复制到已接入 Compose Foundation 和 `miuix-ui` 的模块。在 `MiuixTheme` 内有高度约束的窗格中调用 `TabPagerHost(inbox, archive)`，传入两组消息标题。宿主以 `TabRow` 作主级分类栏，每页各有一个 `LazyColumn`；用于次级切换或 OS4 页面时，按[标签栏选型](surfaces.md#tabs)选用对应组件。已有[标签宿主](navigation.md#tabs)时，复用其状态，直接调用 `TabPager`。两者都不依赖 `miuix-nav` 或 Glass。
+模板已包含 [NavigationPager.kt](../../../skills/miuix/assets/NavigationPager.kt)。使用[邮箱示例](../../../skills/miuix/assets/examples/TabPager.kt)时，将两个文件放在已接入 Compose Foundation 和 `miuix-ui` 的同一模块、同一包下。在 `MiuixTheme` 内有高度约束的窗格中调用 `TabPagerHost(inbox, archive)`。示例用 `TabRow` 作主级分类栏，每页各有一个 `LazyColumn`。按用途和样式[选择标签栏](surfaces.md#tabs)。已有宿主时，将其 `PagerState` 直接传给 `TabPager`。
 
-示例用 `snapAnimationSpec = PagerNavigationSpringSpec` 创建 `PagerDefaults.flingBehavior`，让分页吸附和点击标签使用相同的弹簧参数。示例还设置 `beyondViewportPageCount = 1`，在可见区域两侧各预布局一页。预布局会增加布局开销，既不是跨轴拦截的必要条件，也不能替代嵌套滚动连接。
+共享分页容器用 `snapAnimationSpec = PagerNavigationSpringSpec` 创建 `PagerDefaults.flingBehavior`，让横滑吸附与点击切页动画共用弹簧参数。示例设置 `beyondViewportPageCount = 1`，在可见区域两侧各预布局一页。按布局开销选择预加载数量。跨轴拦截依靠手势处理器和嵌套滚动连接。
 
 - **手势偏好**：示例默认开启跨轴拦截。已有应用沿用自己的默认值和存储策略。若允许用户[切换模式](preferences.md#rows)，[单独保存选择](setup.md#state)，不与模糊、平滑圆角或着色器能力绑定。通过 `crossAxisEnabled` 立即应用选择。关闭后恢复原生分页手势。
-- **临时禁用**：[弹层接管输入](overlays.md#dialogs)时传 `navigationEnabled = false`，不改用户偏好。宿主既拦截标签点击，也向分页容器传入 `swipeEnabled = false`。只禁止横滑时，代码仍可发起翻页。
+- **输入策略**：在 `TabPagerHost` 中传 `swipeEnabled = false` 可只保留点击切页。[弹层接管输入](overlays.md#dialogs)时传 `navigationEnabled = false`，同时暂停点击和横滑，保留用户的手势偏好。
 - **切页中断**：移除手势处理器后，即使页码不变，页面也可能停在两页之间。切换模式或交互权限时检查 `isScrollInProgress` 和 `currentPageOffsetFraction`，不必逐帧检查。示例中的标签顺序固定，使用 `requestScrollToPage` 对齐最近的一页。若产品要求撤销未完成的切换，则按 ID 恢复上次确认的标签。
 
 ## 按内容决定宽度

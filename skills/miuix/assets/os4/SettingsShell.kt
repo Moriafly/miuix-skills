@@ -101,6 +101,10 @@ internal fun SettingsPage.Os4Shell() {
     val page = if (blurActive) rememberLayerBackdrop() else null
     val behindRail = if (blurActive && wide) rememberLayerBackdrop() else null
     val rail = rememberGlassNavigationRailState(initialExpanded = expandRail)
+    var menuOpen by remember { mutableStateOf(false) }
+    val onSelect: (Int) -> Unit = { index ->
+        if (canNavigate && !menuOpen) navigation.select(index, animate = !wide || !rail.expanded)
+    }
     // Only crossing the breakpoint overrides a restored manual choice.
     var previousExpandRail by rememberSaveable { mutableStateOf(expandRail) }
     LaunchedEffect(expandRail) {
@@ -136,17 +140,18 @@ internal fun SettingsPage.Os4Shell() {
                     .fillMaxSize()
                     .record(behindRail)
             ) {
-                val bars = rememberBodySource(blurActive)
+                val bars = rememberBodySource(blurActive && !wide)
                 SettingsScaffold(
                     horizontalInsets = horizontal,
                     backdrop = bars,
-                    topBar = {
+                    swipeEnabled = canNavigate && !menuOpen,
+                    topBar = { body ->
                         GlassTopAppBar(
-                            title = tabs[tab],
+                            title = title,
                             expandable = !wide,
                             isContentScrolled = list.canScrollBackward,
                             scrollBehavior = scroll,
-                            backdrop = bars,
+                            backdrop = body,
                             progressiveBlur = blurActive,
                             contentModifier = Modifier
                                 .settingsContentPadding(
@@ -205,6 +210,7 @@ internal fun SettingsPage.Os4Shell() {
                         title = "Color mode",
                         entries = entries,
                         collapseOnSelection = true,
+                        onExpandedChange = { menuOpen = it },
                         backdrop = page
                     )
                 }

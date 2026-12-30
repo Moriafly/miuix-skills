@@ -167,7 +167,7 @@ class PackageChecks(unittest.TestCase):
                     desktop = (target or "desktop") + "Main" if kmp else "main"
                     folder = Path("kotlin/com/java/demo")
                     base = Path("src") / shared / folder
-                    expected = {base / name for name in ("Settings.kt", "SettingsShell.kt", "DialogFocus.kt")}
+                    expected = {base / name for name in ("Settings.kt", "SettingsShell.kt", "DialogFocus.kt", "NavigationPager.kt")}
                     version = re.search(r'val miuixVersion = "([^"]+)"', stdout)
                     self.assertIsNotNone(version)
                     self.assertIn(f"`{version[1]}`", guide)

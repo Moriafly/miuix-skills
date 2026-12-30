@@ -43,7 +43,7 @@ Choose cards by the surface they sit on. For settings pages and search results, 
 <a id="dual-style"></a>
 ### Switch styles at runtime
 
-Start with a [single-style starter](setup.md). Keep one [Settings.kt](../assets/Settings.kt) and one [DialogFocus.kt](../assets/DialogFocus.kt). Put [DualStyle.kt](../assets/examples/DualStyle.kt) and both style implementations in the same source set and package. Name the [OS3 file](../assets/os3/SettingsShell.kt) `Os3Shell.kt` and the [OS4 file](../assets/os4/SettingsShell.kt) `Os4Shell.kt` to avoid a JVM file class conflict. Include both styles’ dependencies.
+Start with a [single-style starter](setup.md). Keep one [Settings.kt](../assets/Settings.kt), one [NavigationPager.kt](../assets/NavigationPager.kt) and one [DialogFocus.kt](../assets/DialogFocus.kt). Put [DualStyle.kt](../assets/examples/DualStyle.kt) and both style implementations in the same source set and package. Name the [OS3 file](../assets/os3/SettingsShell.kt) `Os3Shell.kt` and the [OS4 file](../assets/os4/SettingsShell.kt) `Os4Shell.kt` to avoid a JVM file class conflict. Include both styles’ dependencies.
 
 - If the starter owns the theme, replace `SettingsApp` with `DualStyle(value, onChange, style)`.
 - If the host already provides the theme (as in [SettingsWindow.kt](../assets/desktop/SettingsWindow.kt)), extract the example’s `SettingsHost` and `when (style)` into a screen composable in the shared module. Call it instead of `SettingsScreen`, passing through `modifier` and `windowInsets` without nesting another `SettingsTheme`.
@@ -76,11 +76,13 @@ Both styles pair a joined-track secondary switcher with open or pill-based tabs 
 <a id="sampling"></a>
 ## OS4: which layer each component samples
 
-`bars`, `behindRail` and `page` are backdrop variables in the [OS4 starter](../assets/os4/SettingsShell.kt). Record the full area the control can cover, including during transitions.
+`body`, `bars`, `behindRail` and `page` are backdrop variables in the [OS4 starter](../assets/os4/SettingsShell.kt). Record the full area the control can cover, including during transitions.
 
 | Consumer | What to record | What to exclude |
 | --- | --- | --- |
-| Top app bar, bottom navigation bar, `GlassActionBar`, toolbars and FAB | `bars`: full-width opaque main content | The bars and FAB themselves, including bars still exiting |
+| Top app bar | `body`: the full-width opaque content of that page | The page’s own top app bar |
+| Bottom navigation bar | `bars`: the moving [pager](layout.md#pager), including page headers | The bottom bar itself |
+| `GlassActionBar`, toolbars and FAB | The entire content behind the control | The control itself and any controls still exiting from the same slot |
 | Floating navigation rail | `behindRail`: the screen and top app bar, including transitions | The rail and window overlays |
 | `GlassDialog`, `GlassBottomSheet` | `page`: the whole screen, including all visible top and bottom bars and navigation rails | The overlay host, scrim and overlay itself |
 | `GlassDropdownPreference`, `GlassDropdownPopup`, `GlassPopup` | Prefer `page`. A local backdrop must cover the entire menu area as the menu opens, flips or moves. | The current overlay host and the menu itself |
@@ -89,8 +91,8 @@ Both styles pair a joined-track secondary switcher with open or pill-based tabs 
 | `GlassSearchOverlay` | The component records search content internally. Pass the blur setting, spacing and scroll offset as described in [search layout](overlays.md#search). | The search bar and its blur band |
 
 1. Attach `layerBackdrop(page)` to the root `Scaffold` content, leaving `popupHost` outside the recording. By default, `GlassDropdownPreference` uses `renderInRootScaffold = true`, so its menu can sample `page`. If you use a nested host instead, keep it outside the recording or choose a backdrop that excludes it.
-2. Create backdrops when [blur is active](theme.md#blur). Attach `layerBackdrop` only once per backdrop. Multiple controls can read it. Fill the pane with the main content and paint its background before making room for the navigation rail and limiting content width. The starter uses `backgroundColor = surface` for `bars`. Since `page` and `behindRail` already include the full content, use `rememberLayerBackdrop()` directly and make the host `Scaffold` transparent.
-3. If the bottom bar sits outside a Pager, you can record the Pager separately and let each page record its content for its own top app bar. For solid colors or ghosting, first check recording order, sampling bounds and the number of scrims. If a horizontal line moves with a list seam, see [how to fill seams](groups.md).
+2. Create backdrops when [blur is active](theme.md#blur). Attach `layerBackdrop` only once per backdrop. Multiple controls can read it. Fill the pane with the main content and paint its background before making room for the navigation rail and limiting content width. The starter uses `backgroundColor = surface` for `body` and `bars`. Since `page` and `behindRail` already include the full content, use `rememberLayerBackdrop()` directly and make the host `Scaffold` transparent.
+3. For solid colors or ghosting, first check recording order, sampling bounds and the number of scrims. If a horizontal line moves with a list seam, see [how to fill seams](groups.md).
 
 <a id="fallback"></a>
 ### Fallbacks when blur is off

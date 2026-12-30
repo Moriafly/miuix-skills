@@ -13,6 +13,7 @@
 - **产品意图**决定交互结果。改已有应用时，先保留业务数据、资源、导航、回调和无障碍语义，只改变本次要求的行为。
 - **API 约束**决定可行方案。检查目标模块、实际解析版本、平台和宿主。遇到版本差异，说明影响，优先给出当前依赖能实现的方案。见[版本核对](references/verify.md#version)和[升级要点](references/verify.md#upgrade)。
 - **设计建议**服务于操作。沿用目标工程的主题、布局和同类页面。区分切换组件库、切换整套 OS3 / OS4 样式和只改变一处栏位。推荐入口和示例尺寸属于设计选择。
+- **同级页面**：底栏或侧栏切换同级页面时，若需要连续的转场，优先用 `HorizontalPager`。根据当前可见的导航控件选择点击切页动效，单独决定是否开放横滑。保留已有路由和独立返回栈。
 - **模板建议**只在产品没有约定时使用。平台按 UI 所在模块选择，含 Android 目标的 KMP 共享模块仍选 `kmp`。样式和布局可从 `os3` 和 `adaptive` 起步；始终需要底栏时选 `compact`。生成时显式传入这三项、包名和输出目录。只询问会改变实现的待定项。
 
 ## 按任务选择资料
@@ -23,7 +24,7 @@
 | 新建其他页面或迁移界面 | 复用已有宿主，按[布局与滚动](references/layout.md)、[组件与材质](references/surfaces.md)组合；运行时换样式见[双样式示例](../../skills/miuix/assets/examples/DualStyle.kt) |
 | 改主题、圆角或模糊 | [主题与设备能力](references/theme.md)、[OS3 普通栏](references/blur.md)、[OS4 分层采样](references/surfaces.md#sampling) |
 | 改设置行或列表 | [设置行与选择器](references/preferences.md)、[标题与拼接卡片](references/groups.md) |
-| 横滑切页，或排查切页后第一次竖滑无效 | [Pager 与列表的跨轴拦截](references/layout.md#pager)、[标签选中状态](references/navigation.md#tabs) |
+| 连接同级页面，或排查切页后第一次竖滑无效 | [Pager 布局与手势](references/layout.md#pager)、[点击切页动效与选中状态](references/navigation.md#tabs) |
 | 改弹层、输入或搜索 | [模态焦点与返回](references/overlays.md#dialogs)、[搜索入口与转场](references/overlays.md#search)、OS4 示例：[GlassSearch.kt](../../skills/miuix/assets/examples/GlassSearch.kt) 配合 [GroupedSettings.kt](../../skills/miuix/assets/examples/GroupedSettings.kt) |
 | 改导航、图标或桌面窗口 | [路由与页面状态](references/navigation.md)、[图标](references/optional.md#symbols)、[顶栏操作按钮间距](references/optional.md#top-bar-actions)、[桌面窗口](references/optional.md#window) |
 | 排查或审查 | 沿用户操作核对状态、布局、绘制和退出后的结果，按[验收清单](references/verify.md)报告触发条件、位置、影响和建议 |

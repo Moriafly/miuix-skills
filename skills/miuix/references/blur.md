@@ -4,8 +4,8 @@ OS3 uses `miuix-blur` to draw a blurred background for `TopAppBar`, `NavigationB
 
 ## Which layer to record
 
-- **Top and bottom bars on the same screen:** As in the [starter](../assets/os3/SettingsShell.kt), attach `layerBackdrop` once to the [content container](../assets/Settings.kt). Both bars share this `LayerBackdrop`. Keep both outside the recording.
-- **An outer bottom bar, a Pager and a top app bar on each page:** The bottom bar samples the entire Pager container. Each top app bar samples its own page content. Give each preloaded page and detail screen its own backdrop. When switching to a navigation rail that takes up layout space, remove the recording dedicated to the bottom bar but keep the top app bar blur.
+- **One screen with a shared top and bottom bar:** When both bars overlay the same content, attach `layerBackdrop` once to that content and share its `LayerBackdrop`. Keep both bars outside the recording.
+- **Pager with a fixed bottom bar:** In the [OS3 starter](../assets/os3/SettingsShell.kt), `bars` records the entire [pager](../assets/Settings.kt) for the bottom bar. Each top app bar samples its own `body`, including on preloaded pages. When a rail replaces the bottom bar, keep only the top app bar recordings. Give detail screens their own sources.
 
 Fill the pane and record the background before applying horizontal insets and any width limit. `rememberLayerBackdrop(backgroundColor = surface)` already fills the background. Add `background(surface)` after `layerBackdrop(source)` only if the backdrop uses the default empty background. Use a solid background when recording is off. Extend the list viewport behind the bars and account for their heights in `contentPadding`.
 

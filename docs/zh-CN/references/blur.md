@@ -6,8 +6,8 @@ OS3 用 `miuix-blur` 为 `TopAppBar`、`NavigationBar` 或 `FloatingNavigationBa
 
 ## 录制哪一层
 
-- **同页顶底栏**：按[模板](../../../skills/miuix/assets/os3/SettingsShell.kt)在[正文容器](../../../skills/miuix/assets/Settings.kt)挂一次 `layerBackdrop`。顶栏和底栏共用这份 `LayerBackdrop`，自身都在录制范围外。
-- **外层底栏 + Pager + 各页顶栏**：底栏采样完整的 Pager 容器，每页顶栏采样各自的正文。预加载页和详情页各用独立源。换成占位侧栏后，移除底栏专用录制，保留顶栏模糊。
+- **同页顶底栏**：两栏覆盖同一份正文时，在正文上挂一次 `layerBackdrop`，两栏共用这份 `LayerBackdrop`，自身都在录制范围外。
+- **固定底栏与分页**：[OS3 模板](../../../skills/miuix/assets/os3/SettingsShell.kt)用 `bars` 为底栏录制整个[分页容器](../../../skills/miuix/assets/Settings.kt)。各页顶栏采样自己的 `body`，预加载页也各用独立源。侧栏接替底栏后，只保留顶栏录制。详情页单独创建采样源。
 
 正文先铺满窗格、录入背景，再水平避让、按需限宽。`rememberLayerBackdrop(backgroundColor = surface)` 已填底；使用默认空背景源时，才在 `layerBackdrop(source)` 之后加 `background(surface)`。关闭录制时用实色背景。列表视口延伸到栏下，栏高交给 `contentPadding`。
 

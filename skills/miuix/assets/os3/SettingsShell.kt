@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusRequester
@@ -42,7 +45,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val modes = modeGroups.flatMap { it.keys }
 private val modeLabels = modeGroups.flatMap { it.values }
 
-// Both bars draw over the same list, never over a recording of the Scaffold itself.
+// Each header samples its list. The bottom bar samples the moving pages.
 @Composable
 private fun barBackground(source: LayerBackdrop?): Modifier {
     val surface = MiuixTheme.colorScheme.surface
@@ -64,6 +67,10 @@ internal fun SettingsPage.Os3Shell() {
     val horizontal = safe.only(if (wide) WindowInsetsSides.End else WindowInsetsSides.Horizontal)
 
     val focus = editor.focus
+    var menuOpen by remember { mutableStateOf(false) }
+    val onSelect: (Int) -> Unit = { index ->
+        if (canNavigate && !menuOpen) navigation.select(index)
+    }
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0)
@@ -106,19 +113,19 @@ internal fun SettingsPage.Os3Shell() {
                     .then(railInsets)
                     .clipToBounds()
             ) {
-                val bars = rememberBodySource(blurActive)
-                val background = barBackground(bars)
+                val bars = rememberBodySource(blurActive && !wide)
                 SettingsScaffold(
                     horizontalInsets = horizontal,
                     backdrop = bars,
-                    topBar = {
+                    swipeEnabled = canNavigate && !menuOpen,
+                    topBar = { body ->
                         TopAppBar(
-                            title = tabs[tab],
+                            title = title,
                             expandable = !wide,
                             scrollBehavior = scroll,
                             color = Color.Transparent,
                             defaultWindowInsetsPadding = false,
-                            modifier = background
+                            modifier = barBackground(body)
                                 .windowInsetsPadding(horizontal)
                                 .windowInsetsPadding(safe.only(WindowInsetsSides.Top))
                                 .consumeWindowInsets(
@@ -129,7 +136,7 @@ internal fun SettingsPage.Os3Shell() {
                     bottomBar = {
                         if (!wide) {
                             NavigationBar(
-                                modifier = background.bottomBarPadding(
+                                modifier = barBackground(bars).bottomBarPadding(
                                     insets = bottomInsets,
                                     floating = false
                                 ),
@@ -152,6 +159,7 @@ internal fun SettingsPage.Os3Shell() {
                         title = "Color mode",
                         items = modeLabels,
                         selectedIndex = modes.indexOf(value.mode),
+                        onExpandedChange = { menuOpen = it },
                         onSelectedIndexChange = { index ->
                             onChange { it.copy(mode = modes[index]) }
                         }

@@ -28,20 +28,49 @@
 <a id="search"></a>
 ## 搜索与历史恢复
 
-只按输入筛选时，直接使用 `GlassSearchOverlay` 内容回调的 `query`。需要读取输入或点选历史词时，两个重载都可传 `queryState = rememberTextFieldState()`。**外部持有不等于自动恢复**：首次进入组合（包括重建）和每次 `expanded` 改变时，组件都会清空这份 `TextFieldState`。在展开前预填或仅依赖输入框自身保存，都可能丢掉查询。
+### 选择搜索入口
 
-[GlassSearch.kt](../../../skills/miuix/assets/examples/GlassSearch.kt) 是带 `Scaffold` 的单窗格页面。调用 `GlassSearch(entries, blurActive, onResult)`，传入 `SearchItem(id, title, summary)` 列表。标题与说明用于匹配，稳定且唯一的 `id` 用于列表键和 `onResult`。同名结果用说明区分。数据变化时传入新列表。
+沿用应用已有的交互，根据搜索频率和范围选择入口。
 
-示例筛选时去除查询词首尾空白。关闭时，输入含非空白字符才用原文更新历史；空串或纯空白输入保留原有历史。普通关闭后恢复入口焦点；选择结果后把 ID 交给调用方，由详情页接管焦点。再次展开时输入框为空。有历史词时，用户点“Restore last search”（恢复上次搜索）才填入。搜索页离开组合时，由仍在组合中的[导航宿主](navigation.md#tabs)按页面保存历史。
+| 用户任务 | 推荐入口 |
+| --- | --- |
+| 以浏览为主，按需搜索当前页面 | 推荐在[顶栏操作区](optional.md#top-bar-actions)放置放大镜。OS3 用 `IconButton`，OS4 用 `GlassIconButton`。图标用 `MiuixIcons.Symbol.Search`，提供本地化的操作名称。 |
+| 以搜索为主 | 常驻搜索框。搜索需要独立返回栈或历史记录时，可设为独立目的地。 |
+| 从设置分组打开搜索 | 可用 `ArrowPreference` 说明搜索范围，打开同一搜索界面。 |
+| 筛选当前列表 | 在列表上方常驻 `InputField`，原地更新列表，保留标题和相关操作。 |
+| 编辑显示名称等业务数据 | 普通表面用 `TextField`，[玻璃弹层](surfaces.md)内用 `GlassTextField`。 |
 
-- **编辑中断**：若要恢复尚未提交的输入，清空前在页面或路由状态中另存快照。`GlassSearchOverlay` 没有清空完成回调。要求无缝保留输入、选区或键盘时，沿用受控搜索框并复用玻璃材质。
-- **焦点与返回**：只让当前可见页面响应搜索操作和返回。展开时聚焦输入框，底页的点击、焦点和读屏语义都应隔离。全屏搜索覆盖整个页面时，将底栏或侧栏一并纳入隔离范围；若页内搜索让栏位继续可见，点击栏位操作前先收起搜索。搜索展开与收起期间保持外层 `GlassNavigationBar` 或 `GlassNavigationRail` 挂载，让安全区占位稳定且采样连续。从详情返回时核对焦点和键盘。
-- **退场**：搜索层与菜单不同，退场期间仍挡住底页触摸。需要保留旧结果到动画结束时，收起前另存结果，快速重开时取消上次清理。
+OS3 展开式搜索把 `InputField` 放进 `SearchBar`，两者共用 `expanded` 和 `onExpandedChange`。输入框自带放大镜和清空操作，搜索栏负责水平留白。独立输入框由页面提供水平留白。
+
+内嵌和独立输入框都通过 `onExpandedChange` 响应点击和焦点变化触发的展开请求。Android API 26–27 上，点击先展开输入框，再获取焦点。
+
+### OS4 示例
+
+[GlassSearch.kt](../../../skills/miuix/assets/examples/GlassSearch.kt) 演示两种入口如何共用搜索模式。`GlassSearch(entries, blurActive, onResult)` 默认使用 `SearchEntry.TopBar`；传 `entry = SearchEntry.SettingsRow` 改用设置行。每个 `SearchItem(id, title, summary)` 用稳定且唯一的 `id` 作为列表键和 `onResult` 的参数。标题与说明用于匹配，同名项用说明区分。数据变化时传入新列表。
+
+- **查询**：只做筛选时，直接读取 `GlassSearchOverlay` 内容回调中的查询词。两个重载都可传入外部 `queryState` 读取或设置输入。首次进入组合（含重建）和每次 `expanded` 改变时，组件都会清空输入。需要保留查询时，在关闭前保存。
+- **历史**：示例去除首尾空白后再匹配。查询词仍有内容时，关闭搜索会保存输入原文。重开时输入框为空，点“Restore last search”（恢复上次搜索）才填入历史词。清空输入后保持焦点。
+- **返回**：取消搜索后恢复浏览位置与入口焦点。选中结果时收起搜索，把 ID 交给调用方，由详情页接管焦点。浏览页离开组合时，由[导航宿主](navigation.md#tabs)按页面 ID 保留浏览位置和历史词。
+- **继续搜索**：若要[返回搜索结果](navigation.md#return)，由搜索路由保留当前查询和结果列表位置。`GlassSearchOverlay` 未提供清空完成回调。需要跨重建保留输入、选区或键盘状态时，用受控输入框。
+
+### 协调转场
+
+页面、顶栏与搜索层共用一个 `expanded` 状态。将 `GlassSearchOverlay` 与浏览页的 `Scaffold` 并列，让浏览页淡出时搜索层保持可见。在组合阶段创建动画状态，在图层绘制时读取透明度：
+
+```kotlin
+val pageAlpha = rememberGlassSearchBarAlpha(expanded)
+val pageModifier = Modifier.graphicsLayer { alpha = pageAlpha.value }
+val foreground = Modifier.glassSearchBarTransition(expanded, blurActive) { 1f }
+```
+
+浏览页应用 `pageModifier`，`GlassTopAppBar.contentModifier` 接收 `foreground`。页面统一控制透明度，顶栏仅前景缩放和模糊，背景模糊带保持原位。若只淡出顶栏，页面保持不透明，顶栏转场改传 `{ pageAlpha.value }`。搜索层的 `blurEnabled` 与顶栏转场共用 `blurActive`。
+
+- **输入**：焦点、读屏和返回由当前交互层处理。展开时聚焦输入框。外层导航保持挂载，让布局和采样稳定。被覆盖的栏位与底页一起隔离；若导航栏仍显示在搜索层上方，先收起搜索，再执行导航操作。
+- **退场**：在搜索层的内容回调中筛选。退场期间，搜索层仍拦截底页触摸，筛选时沿用关闭前的查询词。数据可能变化时，同时保存结果快照。快速重开时取消上次待执行的清理。
 
 ### 结果布局
 
-- **材质与转场**：`GlassSearchOverlay` 默认重载传 `scrollMaterialThreshold = Dp.Unspecified`，搜索栏与取消按钮在任意滚动位置都保持玻璃态。传有限的 `scrollMaterialThreshold`（如 `GlassSearchOverlayDefaults.VerticalPadding` 加首项顶距），让两者在未滚动时呈平实纯色胶囊，待结果滚入下方后过渡为玻璃态。外层 `Scaffold` 通过 `Modifier.graphicsLayer { alpha = rememberGlassSearchBarAlpha(expanded).value }` 控制整页淡出时，将 `Modifier.glassSearchBarTransition(expanded, blurEnabled) { 1f }` 传给 `GlassTopAppBar.contentModifier`，让前景内容缩放模糊、背景模糊带保持静止，并由外层统一控制透明度（仅淡出顶栏自身时传对应的透明度回调）。
-- 组件自带返回处理和 IME 避让。`horizontalInsetsModifier` 只作用于头部，结果列表单独应用相同的水平安全区和侧栏占位。
-- 将顶部安全区传给 `topInsets`，[折叠胶囊的额外避让](layout.md#top-bar)传给 `searchTopPadding`。内容回调只收到查询字符串。结果列表的顶部 `contentPadding` 为安全顶距 + 胶囊避让 + `GlassSearchOverlayDefaults.BarHeight` + 两倍 `GlassSearchOverlayDefaults.VerticalPadding`，底部按可见栏与安全区预留。
-- `scrollOffset` 返回结果列表的像素偏移，空结果或仅有占位项时固定返回 `0f`，让搜索栏在越界回弹时保持静止态。让玻璃效果跟随[越界回弹](layout.md#overscroll)时，用结果列表的 `onOffsetChanged` 更新 `bouncePx`。`firstVisibleItemIndex == 0` 时返回 `firstVisibleItemScrollOffset - bouncePx`；首项滚出后保持已滚动状态。这样每行经过视口顶边时，搜索栏材质都保持稳定。
-- 查询变化时结果回顶。分别呈现初始内容、加载、无匹配、错误和结果列表。搜索框和顶栏转场共用[模糊开关](surfaces.md#fallback)。
+- **材质**：模糊生效时，默认的 `scrollMaterialThreshold = Dp.Unspecified` 让输入框和取消按钮始终呈玻璃态。若希望静止时显示纯色胶囊，可传入有限阈值，例如 `GlassSearchOverlayDefaults.VerticalPadding` 加首项顶距。结果滚入胶囊下方时，两者过渡为玻璃态。
+- **边距**：组件自带返回处理和 IME 避让。`horizontalInsetsModifier` 作用于头部，结果列表单独应用相同的水平安全区和侧栏占位。`topInsets` 接收顶部安全区，`searchTopPadding` 接收[折叠胶囊的额外避让](layout.md#top-bar)。列表顶部 `contentPadding` 为这两项之和，加 `GlassSearchOverlayDefaults.BarHeight` 和两倍 `GlassSearchOverlayDefaults.VerticalPadding`。底部按可见栏和安全区预留。
+- **滚动**：浏览列表与结果列表分别保存位置。空列表或只有占位内容时，`scrollOffset` 返回 `0f`。当 `firstVisibleItemIndex == 0` 时返回 `firstVisibleItemScrollOffset - bouncePx`，其中[回弹位移](layout.md#overscroll)由 `onOffsetChanged` 提供。首项滚出后保持已滚动态，后续行经过顶部时材质保持稳定。
+- **结果**：查询为空时展示历史、建议或简短提示。查询变化时结果回顶，输入框保持焦点。优先展示匹配项。无匹配时保留查询，方便修改或清空。异步搜索提供加载与重试状态，只接收当前查询的响应。

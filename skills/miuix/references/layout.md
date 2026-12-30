@@ -1,5 +1,9 @@
 # Adaptive layouts and system insets
 
+Prioritize the content people want to view or use. Place the main action nearby. Keep frequent actions easy to find and use when the title collapses. Consider grouping secondary actions in a menu. Use headings to identify groups and summaries to distinguish similar items or explain consequences.
+
+For example, let a file list use the available width and group related settings on one card. Show status in words or with a recognizable symbol alongside color. Give the last action enough room above the keyboard and any persistent bars, including in loading, empty, and error states.
+
 The generator’s `compact` starter always uses a bottom bar. The `adaptive` starter switches to a navigation rail and a fixed top app bar on wide screens. Both account for system insets, limit form width and maintain state for each tab. Implement a list-detail layout separately based on the app’s content and remaining width.
 
 <a id="breakpoints"></a>

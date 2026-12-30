@@ -26,20 +26,49 @@ Keep dialogs, sheets, and drafts in the nearest host that outlives the interacti
 <a id="search"></a>
 ## Search and history
 
-For filtering alone, use `query` from the `GlassSearchOverlay` content callback. To inspect input or restore a historical query, both overloads accept `queryState = rememberTextFieldState()`. **Owning the state does not restore the query.** The component clears this `TextFieldState` on initial composition (including recreation) and whenever `expanded` changes. Prefilling before expansion or relying on the field's own saved state can lose the query.
+### Choose an entry point
 
-[GlassSearch.kt](../assets/examples/GlassSearch.kt) is a single-pane page with its own `Scaffold`. Call `GlassSearch(entries, blurActive, onResult)` with a list of `SearchItem(id, title, summary)`. Match against titles and summaries. Use each stable, unique `id` as the list key and pass it to `onResult`. Distinguish duplicate titles with summaries. Supply a new list when the data changes.
+Follow the app’s conventions. Choose the entry point by how often people search and which content they expect to find.
 
-The example trims whitespace for matching. On close, it saves the original input if it contains a non-whitespace character. Empty or whitespace-only input leaves the previous history intact. Ordinary dismissal restores focus to the trigger. Selecting a result passes its ID to the caller and lets the detail page take focus. Reopening starts with an empty field. If history exists, fill it only when the user chooses **Restore last search**. When the search page leaves composition, keep history per page in a [navigation host](navigation.md#tabs) that remains composed.
+| Task | Recommended entry |
+| --- | --- |
+| Browse a page and search it on demand | Prefer a magnifier in the [top app bar](optional.md#top-bar-actions): `IconButton` on OS3 or `GlassIconButton` on OS4. Use `MiuixIcons.Symbol.Search` with a localized action name. |
+| Search as the main task | Keep the search field visible. Consider a separate search destination if search needs its own back stack or history. |
+| Open search from a settings group | An `ArrowPreference` can describe the scope and open the same search UI. |
+| Filter the current list | Keep an `InputField` above the list. Update the rows in place and retain the title and related controls. |
+| Edit data such as a display name | Use `TextField` on a plain surface or `GlassTextField` inside a [glass overlay](surfaces.md). |
 
-- **Interrupted editing:** To restore unsubmitted input, save a separate snapshot in page or route state before clearing. `GlassSearchOverlay` has no callback for completion of the clear. For uninterrupted input, selection, or keyboard state, keep a controlled search field and reuse the Glass material.
-- **Focus and back:** Only the visible page handles search and back. On expansion, focus the field and isolate the underlying page from clicks, keyboard focus, and screen readers. When search covers the whole screen, include any bottom bar or navigation rail in that isolation; if the bar stays visible above an in-page search layer, dismiss search before handling bar actions. Keep an outer `GlassNavigationBar` or `GlassNavigationRail` mounted across search expansion so insets stay stable and sampling remains continuous. Check focus and the keyboard after returning from details.
-- **Exit:** Unlike a menu, search still blocks touches to the page during exit. To keep old results visible through the animation, snapshot them before collapsing and cancel pending cleanup if search reopens quickly.
+For expandable search on OS3, place `InputField` in `SearchBar` and share `expanded` and `onExpandedChange`. The field supplies the magnifier and clear action. The bar supplies horizontal spacing. For a standalone field, let the page supply that spacing.
+
+For both embedded and standalone fields, handle expansion requests from taps and focus changes through `onExpandedChange`. On Android API 26–27, tapping first expands the field so it can receive focus.
+
+### OS4 example
+
+[GlassSearch.kt](../assets/examples/GlassSearch.kt) demonstrates two ways into one search mode. `GlassSearch(entries, blurActive, onResult)` uses `SearchEntry.TopBar` by default. Pass `entry = SearchEntry.SettingsRow` for the row. Each `SearchItem(id, title, summary)` needs a stable, unique `id` for the list key and `onResult`. Match titles and summaries, use summaries to distinguish duplicate titles, and supply a new list when data changes.
+
+- **Query:** For filtering alone, use the query from the `GlassSearchOverlay` content callback. Both overloads accept an external `queryState` to read or set the input. The overlay clears the field on initial composition, including recreation, and whenever `expanded` changes. Save any query you want to keep before closing.
+- **History:** The example trims the query for matching. On close, it saves the original text if the trimmed query has content. Reopening starts with an empty field. **Restore last search** fills it on request. Clearing the field keeps it focused.
+- **Return:** Canceling search restores the browsing position and trigger focus. Selecting a result closes search and passes its ID to the caller. Let the detail page take focus. When the browsing page leaves composition, the [navigation host](navigation.md#tabs) should retain the list position and recent query by page ID.
+- **Resume a search:** To [return to results](navigation.md#return), keep the active query and results position with the search route. `GlassSearchOverlay` has no callback when clearing finishes. To preserve input, selection or keyboard state across recreation, use a controlled field.
+
+### Coordinate the transition
+
+Use one `expanded` state for the page, top app bar and search overlay. Place `GlassSearchOverlay` beside the browsing `Scaffold` so the overlay stays visible while the page fades. Create the animation state in composition and read its value in the graphics layer:
+
+```kotlin
+val pageAlpha = rememberGlassSearchBarAlpha(expanded)
+val pageModifier = Modifier.graphicsLayer { alpha = pageAlpha.value }
+val foreground = Modifier.glassSearchBarTransition(expanded, blurActive) { 1f }
+```
+
+Apply `pageModifier` to the browsing page and pass `foreground` to `GlassTopAppBar.contentModifier`. The page owns opacity. Only the top app bar foreground scales and blurs; the background band stays in place. To fade just the top app bar instead, pass `{ pageAlpha.value }` to its transition and keep the page opaque. Share `blurActive` with the overlay’s `blurEnabled`.
+
+- **Input:** Only the active layer handles focus, screen readers, and back. On open, focus the input. Keep outer navigation mounted for stable layout and sampling. Include covered bars in the page’s input isolation. If a bar stays visible above the search layer, dismiss search before handling its actions.
+- **Exit:** Filter in the overlay’s content callback. During exit, the overlay blocks touches to the page. Keep using the query captured on close. If the data can change, snapshot the results too. Cancel pending cleanup on rapid reopen.
 
 ### Lay out results
 
-- **Material and transitions:** The default `GlassSearchOverlay` overload passes `scrollMaterialThreshold = Dp.Unspecified`, keeping the search field and cancel button in glass state at all scroll positions. Pass a finite `scrollMaterialThreshold` (such as `GlassSearchOverlayDefaults.VerticalPadding` plus the first item's top padding) to keep both as flat solid pills at rest and transition to glass once results scroll underneath. When an outer `Scaffold` fades via `Modifier.graphicsLayer { alpha = rememberGlassSearchBarAlpha(expanded).value }`, apply `Modifier.glassSearchBarTransition(expanded, blurEnabled) { 1f }` to `GlassTopAppBar.contentModifier` so the foreground shrinks and blurs while the blur band stays steady and the outer layer owns opacity (pass the bar alpha lambda when fading the top app bar alone).
-- The component handles back and IME insets. `horizontalInsetsModifier` affects only the header. Apply the same horizontal safe insets and rail clearance separately to the results list.
-- Pass the safe top inset to `topInsets` and [extra capsule clearance](layout.md#top-bar) to `searchTopPadding`. The content callback receives only the query string. Set the list's top `contentPadding` to the safe top inset plus capsule clearance, `GlassSearchOverlayDefaults.BarHeight`, and twice `GlassSearchOverlayDefaults.VerticalPadding`. Reserve bottom space for visible bars and safe insets.
-- `scrollOffset` returns the list offset in pixels, or `0f` for empty or placeholder-only states so the bar stays at rest during overscroll. To follow [overscroll](layout.md#overscroll), update `bouncePx` from the list's `onOffsetChanged`. While `firstVisibleItemIndex == 0`, return `firstVisibleItemScrollOffset - bouncePx`. After the first item scrolls out, keep the scrolled state so the material stays stable as each row crosses the top edge.
-- Scroll to the top on query changes. Distinguish initial, loading, no-match, error, and results states. Share the [blur setting](surfaces.md#fallback) between search and the top app bar transition.
+- **Material:** With blur active, the default `scrollMaterialThreshold = Dp.Unspecified` keeps the field and cancel button in their glass state at every scroll position. For flat pills at rest, set a finite threshold such as `GlassSearchOverlayDefaults.VerticalPadding` plus the first item’s top spacing. The pills transition to glass as results scroll underneath.
+- **Insets:** The component handles back and IME insets. `horizontalInsetsModifier` affects the header. Apply the same horizontal safe insets and rail clearance to the results. Pass the safe top inset to `topInsets` and [extra capsule clearance](layout.md#top-bar) to `searchTopPadding`. Set the list’s top `contentPadding` to their sum plus `GlassSearchOverlayDefaults.BarHeight` and twice `GlassSearchOverlayDefaults.VerticalPadding`. Allow for visible bars and safe insets at the bottom.
+- **Scroll:** Keep separate browsing and result lists. Return `0f` from `scrollOffset` for empty or placeholder-only states. While `firstVisibleItemIndex == 0`, return `firstVisibleItemScrollOffset - bouncePx`, using [overscroll](layout.md#overscroll) from `onOffsetChanged`. After the first item scrolls out, keep the scrolled state as subsequent rows cross the top.
+- **Results:** For an empty query, show history, suggestions, or a brief prompt. On query changes, scroll results to the top and keep the field focused. Show matches first. For no matches, keep the query available to edit or clear. For asynchronous search, show loading and retry states and accept responses only for the current query.

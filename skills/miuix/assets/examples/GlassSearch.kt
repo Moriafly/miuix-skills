@@ -1,7 +1,9 @@
 package demo.settings
 
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -33,14 +36,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
+import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+
+enum class SearchEntry { TopBar, SettingsRow }
 
 data class SearchItem(
     val id: String,
@@ -69,6 +87,8 @@ private fun Modifier.searchLayer(active: Boolean) = this
     .focusGroup()
     .then(if (active) Modifier else Modifier.clearAndSetSemantics { })
 
+private const val SEARCH_ROW = "search_row"
+
 private fun LazyListScope.searchRows(
     entries: List<SearchItem>,
     enabled: Boolean,
@@ -76,7 +96,8 @@ private fun LazyListScope.searchRows(
 ) {
     items(
         items = entries,
-        key = { it.id }
+        key = { it.id },
+        contentType = { SEARCH_ROW }
     ) { entry ->
         ArrowPreference(
             title = entry.title,
@@ -92,7 +113,8 @@ fun GlassSearch(
     entries: List<SearchItem>,
     blurActive: Boolean,
     onResult: (id: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    entry: SearchEntry = SearchEntry.TopBar
 ) {
     val trigger = remember { FocusRequester() }
     val queryState = remember { TextFieldState() }
@@ -104,7 +126,7 @@ fun GlassSearch(
         if (!expanded) {
             return
         }
-        // rc07 clears the field on both transitions. Keep the outgoing results until the next open.
+        // rc07 clears the field on both transitions. Snapshot the query for the exit animation.
         val query = queryState.text.toString()
         if (query.isNotBlank()) {
             recent = query
@@ -120,121 +142,185 @@ fun GlassSearch(
         .union(WindowInsets.captionBar)
         .union(WindowInsets.displayCutout)
     val horizontal = Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
-    Scaffold(
-        modifier = modifier,
-        contentWindowInsets = safe
-    ) { padding ->
-        Column(
+    val browsing = rememberLazyListState()
+    val scroll = MiuixScrollBehavior()
+    val pageAlpha = rememberGlassSearchBarAlpha(expanded)
+    val backdrop = if (blurActive) {
+        rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    } else {
+        null
+    }
+    val open = {
+        exit = null
+        expanded = true
+    }
+
+    // Only the browsing page fades. Search is a sibling with its own transition and list.
+    Box(modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .graphicsLayer { alpha = pageAlpha.value }
+                .searchLayer(active = !expanded),
+            contentWindowInsets = safe.only(WindowInsetsSides.Vertical),
+            topBar = {
+                GlassTopAppBar(
+                    title = "Settings",
+                    scrollBehavior = scroll,
+                    isContentScrolled = browsing.canScrollBackward,
+                    backdrop = backdrop,
+                    progressiveBlur = blurActive,
+                    contentModifier = Modifier.glassSearchBarTransition(expanded, blurActive) { 1f },
+                    actions = {
+                        if (entry == SearchEntry.TopBar) {
+                            GlassIconButton(onClick = open, modifier = Modifier.focusRequester(trigger)) {
+                                Symbol(
+                                    symbol = MiuixIcons.Symbol.Search,
+                                    contentDescription = "Search settings",
+                                    modifier = Modifier.size(28.dp),
+                                    tint = MiuixTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            LazyColumn(
+                state = browsing,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop))
+                    .then(horizontal)
+                    .overScrollVertical(onOffsetChanged = { scroll.state.overscrollOffset = it })
+                    .nestedScroll(scroll.nestedScrollConnection)
+                    .consumeWindowInsets(padding),
+                userScrollEnabled = !expanded,
+                overscrollEffect = null,
+                contentPadding = padding
+            ) {
+                if (entry == SearchEntry.SettingsRow) {
+                    item {
+                        ArrowPreference(
+                            title = "Search settings",
+                            modifier = Modifier.focusRequester(trigger),
+                            enabled = !expanded,
+                            onClick = open
+                        )
+                    }
+                }
+                searchRows(entries, enabled = !expanded, onResult = onResult)
+            }
+        }
+
+        SearchResults(
+            entries = entries,
+            expanded = expanded,
+            exit = exit,
+            recent = recent,
+            queryState = queryState,
+            safe = safe,
+            horizontal = horizontal,
+            blurActive = blurActive,
+            onClose = ::close
+        )
+    }
+
+    exit?.let { action ->
+        val currentOnResult by rememberUpdatedState(onResult)
+        LaunchedEffect(action) {
+            // Let the overlay release focus before returning it or opening a detail.
+            withFrameNanos { }
+            if (action.resultId != null) {
+                currentOnResult(action.resultId)
+            } else if (entry == SearchEntry.TopBar || browsing.firstVisibleItemIndex == 0) {
+                trigger.requestFocus()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResults(
+    entries: List<SearchItem>,
+    expanded: Boolean,
+    exit: SearchExit?,
+    recent: String,
+    queryState: TextFieldState,
+    safe: WindowInsets,
+    horizontal: Modifier,
+    blurActive: Boolean,
+    onClose: (String?) -> Unit
+) {
+    val resultList = rememberLazyListState()
+    val top = safe.asPaddingValues().calculateTopPadding() + GlassSearchOverlayDefaults.BarHeight +
+        GlassSearchOverlayDefaults.VerticalPadding * 2
+    var bouncePx by remember { mutableFloatStateOf(0f) }
+    GlassSearchOverlay(
+        expanded = expanded,
+        onDismissRequest = { onClose(null) },
+        scrollMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding,
+        modifier = Modifier.searchLayer(active = expanded),
+        horizontalInsetsModifier = horizontal,
+        label = "Setting name or description",
+        topInsets = safe.only(WindowInsetsSides.Top),
+        blurEnabled = blurActive,
+        queryState = queryState,
+        scrollOffset = {
+            val first = resultList.layoutInfo.visibleItemsInfo.firstOrNull()
+            when {
+                first?.contentType != SEARCH_ROW -> 0f
+                resultList.firstVisibleItemIndex == 0 ->
+                    resultList.firstVisibleItemScrollOffset - bouncePx
+                else -> Float.MAX_VALUE
+            }
+        }
+    ) { text ->
+        // Freeze the inputs during exit. The overlay releases this cache when it closes.
+        val query = (exit?.query ?: text).trim()
+        val source = if (expanded) entries else remember { entries }
+        val results = remember(source, query) {
+            if (query.isEmpty()) emptyList() else source.filter { it.matches(query) }
+        }
+        LaunchedEffect(query) {
+            if (resultList.firstVisibleItemIndex != 0 || resultList.firstVisibleItemScrollOffset != 0) {
+                resultList.scrollToItem(0)
+            }
+        }
+
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .searchLayer(active = !expanded)
-                .padding(padding)
+                .then(horizontal)
+                .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom))
+                .overScrollVertical(onOffsetChanged = { bouncePx = it }),
+            state = resultList,
+            overscrollEffect = null,
+            contentPadding = PaddingValues(top = top)
         ) {
-            ArrowPreference(
-                title = "Search settings",
-                modifier = Modifier.focusRequester(trigger),
-                enabled = !expanded,
-                onClick = {
-                    exit = null
-                    expanded = true
-                }
-            )
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .overScrollVertical(),
-                overscrollEffect = null
-            ) {
-                searchRows(
-                    entries = entries,
-                    enabled = !expanded,
-                    onResult = onResult
-                )
-            }
-        }
-
-        val resultList = rememberLazyListState()
-        var bouncePx by remember { mutableFloatStateOf(0f) }
-        GlassSearchOverlay(
-            expanded = expanded,
-            onDismissRequest = { close() },
-            modifier = Modifier.searchLayer(active = expanded),
-            horizontalInsetsModifier = horizontal,
-            label = "Setting name or description",
-            topInsets = safe.only(WindowInsetsSides.Top),
-            blurEnabled = blurActive,
-            queryState = queryState,
-            scrollOffset = {
-                when {
-                    resultList.layoutInfo.totalItemsCount == 0 -> 0f
-                    resultList.firstVisibleItemIndex == 0 ->
-                        resultList.firstVisibleItemScrollOffset - bouncePx
-                    else -> Float.MAX_VALUE
-                }
-            }
-        ) { text ->
-            val query = (exit?.query ?: text).trim()
-            val results = remember(entries, query) {
-                if (query.isEmpty()) {
-                    emptyList()
-                } else {
-                    entries.filter { it.matches(query) }
-                }
-            }
-            LaunchedEffect(query) { resultList.scrollToItem(0) }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(horizontal)
-                    .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom))
-                    .overScrollVertical(onOffsetChanged = { bouncePx = it }),
-                state = resultList,
-                overscrollEffect = null,
-                contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding() + GlassSearchOverlayDefaults.BarHeight +
-                        GlassSearchOverlayDefaults.VerticalPadding * 2
-                )
-            ) {
-                when {
-                    query.isEmpty() && recent.isNotEmpty() -> item {
-                        ArrowPreference(
-                            title = "Restore last search",
-                            summary = recent,
-                            enabled = expanded,
-                            onClick = { queryState.setTextAndPlaceCursorAtEnd(recent) }
-                        )
-                    }
-                    results.isEmpty() -> item {
-                        Text(
-                            text = if (query.isEmpty()) {
-                                "Enter a search term"
-                            } else {
-                                "No matching settings. Try a different term."
-                            },
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                    else -> searchRows(
-                        entries = results,
+            when {
+                query.isEmpty() && recent.isNotEmpty() -> item {
+                    ArrowPreference(
+                        title = "Restore last search",
+                        summary = recent,
                         enabled = expanded,
-                        onResult = ::close
+                        onClick = { queryState.setTextAndPlaceCursorAtEnd(recent) }
                     )
                 }
-            }
-        }
-
-        exit?.let { action ->
-            val currentOnResult by rememberUpdatedState(onResult)
-            LaunchedEffect(action) {
-                // Let the overlay release focus and hide the IME before handing off to either page.
-                withFrameNanos { }
-                if (action.resultId == null) {
-                    trigger.requestFocus()
-                } else {
-                    currentOnResult(action.resultId)
+                results.isEmpty() -> item {
+                    Text(
+                        text = if (query.isEmpty()) {
+                            "Enter a search term"
+                        } else {
+                            "No matching settings. Try a different term."
+                        },
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
+                else -> searchRows(
+                    entries = results,
+                    enabled = expanded,
+                    onResult = onClose
+                )
             }
         }
     }

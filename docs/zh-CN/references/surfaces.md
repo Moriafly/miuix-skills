@@ -6,7 +6,18 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 
 ## 先决定交互，再选择材质
 
-同级目的地用导航栏，当前页面内的分类用标签栏，针对选中内容的命令用操作栏。设置行与弹层分别选择：标准交互复用 [Preference](preferences.md#rows)，OS4 采样表面先查目标版本的 Glass 封装。现有插槽满足需求时直接复用，特殊内容只组合缺失部分。焦点和退出规则见[弹层指南](overlays.md)。
+根据操作结果选择控件。标准设置优先用 [Preference 设置行](preferences.md#rows)。设置行与它打开的表面分别选择。OS4 采样表面先查目标版本的 Glass 封装，优先复用现有插槽，只组合缺失的行为。
+
+| 用户意图 | 优先选择 |
+| --- | --- |
+| 查看数值或打开详情 | 信息展示用 `Text` 或 `BasicComponent`，设置页跳转用 `ArrowPreference`。 |
+| 调整数值或选项 | 即时生效的二态设置用开关，独立选项用复选框，并列的互斥选项用单选组，空间紧凑时用下拉，范围内调值用滑杆。 |
+| 执行命令 | 熟悉的操作用图标按钮，次级命令可收进锚定菜单。排序选项标明当前值，命令用动词命名。 |
+| 提交或确认 | 文字操作用 `TextButton`，自定义按钮内容用 `Button`。弹层内选用对应的[对话框操作按钮](overlays.md#dialogs)。 |
+| 查看条目内容 | 简短的上下文信息用底部面板，跨多个分组阅读或编辑用详情页。 |
+| 切换上下文 | 同级目的地用导航栏或侧栏，页内分类用标签栏，针对选中项的命令用操作栏。 |
+
+### 按样式选择实现
 
 | 任务 | OS3 | OS4 |
 | --- | --- | --- |
@@ -21,7 +32,9 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 | 短文本单选 | `OverlayDropdownPreference` | `GlassDropdownPreference` 自带触发行，传入[菜单采样源](#sampling) |
 | 带说明、图标或分组的选择 | `OverlayDropdownPreference` 或 `OverlaySpinnerPreference`，传 `entry` 或 `entries` | [GlassDropdownPreference](preferences.md#dropdown) 同样支持 `entry` 和 `entries`。需要独立确认或自定义布局时用 `GlassDialog` 或 `GlassBottomSheet` |
 | 菜单与多级操作 | `OverlayDropdownMenu` 等适配锚点的菜单 | 核对 `BoxScope` 下的 `GlassIconDropdownMenu`、`GlassPopup`、`GlassDropdownPopup`、`GlassTransformPopup`、`GlassSecondaryPopup`，按锚点和内容选 |
-| 搜索 | `SearchBar` + 结果列表 | [GlassSearchOverlay](overlays.md#search) + 结果列表，需要外部填词时传 `queryState` |
+| [页面搜索](overlays.md#search) | `SearchBar` 配合 `InputField` 和结果列表 | `GlassSearchOverlay` 配合结果列表，外部填词时传 `queryState` |
+| 筛选当前列表 | 列表上方常驻 `InputField` | 同样保留 `InputField` 和原列表 |
+| 编辑业务数据 | `TextField` | 普通表面用 `TextField`，玻璃弹层内用 `GlassTextField` |
 | 对话框、底部面板 | `OverlayDialog`、`OverlayBottomSheet` | `GlassDialog`、`GlassBottomSheet`，默认用最外层 `Scaffold` 的弹层宿主。[独立窗口各建宿主](optional.md#window) |
 | 弹层内的卡片、输入和[操作](overlays.md#dialogs) | `Card`、`TextField`、`Button` / `TextButton`，面板头部和工具图标用 `IconButton` | `GlassCard`、`GlassTextField`、`GlassDialogButton` + `Text`，面板头部和工具图标用 `GlassIconButton` |
 
@@ -38,6 +51,8 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 调用方持有 `SettingsStyle.OS3` 或 `SettingsStyle.OS4`、业务数据和导航栈。页面宿主保留当前标签、滚动状态和名称草稿；栏、弹层与采样源随样式重建。
 
 ### 导航与上下文操作
+
+进入选择模式后显示选中数量和退出操作，点击行切换选中状态。执行不可撤销的批量操作前，确认操作内容和影响数量。退出后恢复原标签和浏览位置。
 
 [GlassSelectionBars](../../../skills/miuix/assets/examples/GlassNavigation.kt) 演示两种栏如何共享正文采样源。[栏位布局](layout.md#bottom-bar)说明底距和限宽。
 

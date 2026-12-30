@@ -10,7 +10,13 @@ For standard rows in either style, prefer `miuix-preference`. Let `Card` or `Gla
 - **Checkbox:** For independent choices, pass `checked` and `onCheckedChange` to `CheckboxPreference`. Put the icon in `startAction` and use `checkboxLocation = CheckboxLocation.End` for a trailing checkbox. A standalone two-state `Checkbox` also takes `checked: Boolean` and `onCheckedChange`. Pass `onCheckedChange = null` if the parent row handles clicks. Use `state: ToggleableState` and `onClick` only if you need an indeterminate state.
 - **Radio group:** Share one selected ID and put `Modifier.selectableGroup()` on the parent. Let each `RadioButtonPreference` handle clicks and expose its role. Use the wrapper only for layout. Reselecting the current item can dismiss the dialog without changing the value.
 - **Slider:** Use `SliderPreference` for one value and `RangeSliderPreference` for an interval. Show the value with `valueText` and open an [exact input dialog](#scale) with `onClick`.
-- **Changing options:** Compute `selectedIndex` and handle selection against the same visible list. Disable the trigger and explain why if the list is empty. If the stored value is no longer valid, prompt for another choice and save its stable ID after confirmation. Keep dependent values when a parent option is off.
+- **Changing options:** Compute `selectedIndex` and handle selection against the same visible list. Disable the trigger and explain why if the list is empty. If the stored value is no longer valid, prompt for another choice and save its stable ID after confirmation.
+
+### Decide when changes take effect
+
+- **Immediate settings:** Let the row handle the gesture and publish one change. Reveal dependent options together and keep the list anchored. Preserve their values while the parent setting is off.
+- **Forms:** Edit a draft. Show validation next to the field and keep Save and Cancel within reach above the keyboard. Persist on confirmation. If a write fails, keep the draft, explain the cause and offer a retry. For longer editing sessions, decide how Back handles unsaved changes.
+- **Long operations:** Show measured progress when the total is known. Otherwise show the current phase with an indeterminate indicator. For a batch, identify the current item and its position. On completion, show the outcome and the next useful action.
 
 <a id="dropdown"></a>
 ## Dropdowns and groups

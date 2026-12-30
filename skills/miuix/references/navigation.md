@@ -26,6 +26,13 @@ implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:$serializationV
 - **Repeated taps:** For a single instance, call `push` only if the destination is absent from the stack. For a fresh instance, include a new serializable instance ID in both the route and its key. For card expansion, prepare this route before the tap so the source and `push` use the same value.
 - **Data and UI state:** Save them separately. Pass only restorable arguments such as IDs in routes and reload data by ID on recreation. Use `rememberSaveable` for small amounts of UI state. The host retains a ViewModel obtained inside `entry` even when another page covers the entry, until the entry is popped and cleaned up. Keep an exiting `entry` renderable through its exit animation: if popping clears shared data immediately, clear sensitive fields on pop, hold a non-sensitive display snapshot in a plain remembered object (outside `MutableState`), and disable interaction while the entry exits. Gate taps in the callback or outer input layer while keeping each button's visual `enabled` state steady through the exit transition. See [State lifetimes](setup.md#state).
 
+<a id="return"></a>
+### Choose the return destination
+
+Choose the return destination based on what users will do after viewing a detail. For [search](overlays.md#search), keep the query and results position on the search page if users will continue comparing matches. If selecting a result completes the search, close it and return from detail to the original browsing position. Store recent queries separately from the current input.
+
+Let the router drive page motion. Use the same progress for elements that move together. During a swipe, follow the gesture. On cancellation, restore the previous focus and controls. For a new target mid-transition, continue from the visible position and discard callbacks for the old target. Use the app’s reduced-motion setting while preserving the same focus and navigation outcome.
+
 <a id="nav-corners"></a>
 ## Choose transition corners from the host bounds
 

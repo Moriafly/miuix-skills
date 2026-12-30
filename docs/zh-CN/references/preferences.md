@@ -12,7 +12,13 @@
 - **复选**：各项独立切换用 `CheckboxPreference`，传 `checked` 和 `onCheckedChange`。图标放 `startAction`，尾部复选框用 `checkboxLocation = CheckboxLocation.End`。单独使用基础 `Checkbox` 时，二态也用 `checked: Boolean` 和 `onCheckedChange`；由父行处理点击时传 `onCheckedChange = null`。需要半选才用 `state: ToggleableState` 和 `onClick`。
 - **单选**：互斥选项共用一个选中 ID，父容器加 `Modifier.selectableGroup()`。每项由 `RadioButtonPreference` 统一处理点击和角色，外层只负责布局。再次选择当前项可关弹窗，保持原值。
 - **滑杆**：单值用 `SliderPreference`，区间用 `RangeSliderPreference`。用 `valueText` 显示数值，用 `onClick` 打开[精确输入弹窗](#scale)。
-- **选项变化**：用同一份可见列表计算 `selectedIndex` 和处理回调。空列表禁用入口并说明原因。旧值失效时提示重选，确认后写回稳定 ID。父选项关闭时保留从属项原值。
+- **选项变化**：用同一份可见列表计算 `selectedIndex` 和处理回调。空列表禁用入口并说明原因。旧值失效时提示重选，确认后写回稳定 ID。
+
+### 明确变更何时生效
+
+- **即时设置**：由设置行统一处理手势，一次操作更新一次。关联选项成组展开，保持列表位置。关闭父选项时保留从属项原值。
+- **表单**：先编辑草稿，在字段旁显示校验结果。键盘弹出时，保存和取消操作仍应可达。确认后写入。写入失败时保留草稿，说明原因并提供重试。对于耗时较长的编辑，明确返回时如何处理未保存的修改。
+- **耗时操作**：总量已知时显示实际进度，总量未知时显示当前阶段和不定进度指示器。批量任务标明当前条目及其序号。完成后展示结果和下一步操作。
 
 <a id="dropdown"></a>
 ## 下拉选项与分组

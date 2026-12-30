@@ -7,7 +7,7 @@ description: >-
 
 # Build with Miuix
 
-Start with the user action, who owns the state, and how much space the page has. Then choose components and materials. Examples target `0.9.5-rc07`.
+Identify what people work with, what they do most often, and the outcome they expect. Decide where Back leads, who owns the state, and how much space is available. Then choose components and materials. Examples target `0.9.5-rc07`.
 
 Reuse the app’s existing code or adapt the linked examples in `assets/`. Helpers defined there are not Miuix APIs.
 
@@ -17,7 +17,7 @@ Reply in the user's language unless asked otherwise. Keep API names and identifi
 
 - **Product requirements** define the outcome. Keep the app's data, resources, navigation, callbacks, and accessibility semantics unless the requested change affects them.
 - **API constraints** define what's possible. Check the target module, resolved version, platform, and host. Explain any version differences and prefer a solution that works with the current dependencies. See [version checks](references/verify.md#version) and [upgrades](references/verify.md#upgrade).
-- **Design guidance** supports the interaction. Follow the app's theme, layout, and similar screens. Distinguish changing UI libraries from switching the whole OS3/OS4 style or restyling one bar.
+- **Design guidance** supports the interaction. Follow the app’s theme, layout, and similar screens. Distinguish changing UI libraries from switching the whole OS3/OS4 style or restyling one bar. Treat suggested entry points and example dimensions as design choices.
 - **Starter recommendations** apply only when the product leaves a choice open. Choose the platform by UI module: a shared KMP module with an Android target still uses `kmp`. Start with `os3` and `adaptive`; choose `compact` to keep the bottom bar at every width. Pass all three choices explicitly, along with the package name and output directory. Ask only about decisions that affect the implementation.
 
 ## Choose a reference
@@ -29,7 +29,7 @@ Reply in the user's language unless asked otherwise. Keep API names and identifi
 | Change theme, corners, or blur | [Theme and device support](references/theme.md), [OS3 bar blur](references/blur.md), [OS4 backdrop layers](references/surfaces.md#sampling) |
 | Edit settings or lists | [Preference rows and pickers](references/preferences.md), [headings and joined cards](references/groups.md) |
 | Swipe between tabs or fix a missed first drag | [Pager and list gestures](references/layout.md#pager), [tab selection](references/navigation.md#tabs) |
-| Handle overlays, input, or search | [Modal focus and back](references/overlays.md#dialogs), [search and restoration](references/overlays.md#search) |
+| Handle overlays, input, or search | [Modal focus and back](references/overlays.md#dialogs), [search entry points and transitions](references/overlays.md#search), [working OS4 example](assets/examples/GlassSearch.kt) |
 | Change navigation, icons, or windows | [Routes and page state](references/navigation.md), [symbols](references/optional.md#symbols), [top app bar action spacing](references/optional.md#top-bar-actions), [desktop windows](references/optional.md#window) |
 | Debug or review | Trace the interaction through state, layout, drawing, and dismissal. Use the [checklist](references/verify.md) to report the trigger, location, impact, and fix. |
 

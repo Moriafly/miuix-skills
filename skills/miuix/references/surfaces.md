@@ -4,7 +4,18 @@ OS3 and OS4 are app styles that share `MiuixTheme`. All package names below star
 
 ## Choose the interaction before the material
 
-Use a navigation bar for peer destinations, a tab row for categories within a screen and an action bar for commands that affect a selection. Choose preference rows and overlays separately. Reuse [Preference components](preferences.md#rows) for standard interactions. For OS4 surfaces that sample a backdrop, first check which Glass components the target version provides. Use the existing slots when they fit. For custom content, compose only the missing parts. See the [overlay guide](overlays.md) for focus and exit behavior.
+Choose controls by the outcome of each action. For standard settings, prefer [Preference rows](preferences.md#rows). Choose the row and the surface it opens separately. For OS4 surfaces that sample a backdrop, check the target version’s Glass components first. Prefer existing slots and compose only the missing behavior.
+
+| Intent | First choice |
+| --- | --- |
+| Read a value or open details | `Text` or `BasicComponent` for information. Use `ArrowPreference` for a settings destination. |
+| Change a value | A switch for an immediate binary setting, checkboxes for independent choices, a radio group for one of several visible options, a dropdown for compact selection, or a slider for a value within a range. |
+| Run a command | Use an icon button for a familiar action. Consider an anchored menu for secondary commands. Mark the current sort option and label commands with verbs. |
+| Submit or confirm | `TextButton` for a labeled action, `Button` for custom content. Use the corresponding [dialog actions](overlays.md#dialogs) inside overlays. |
+| Inspect an item | A bottom sheet for brief context; a detail page for reading or editing across sections. |
+| Switch context | A navigation bar or rail for peer destinations, tabs for categories on one page, an action bar for commands on selected items. |
+
+### Match the style
 
 | Task | OS3 | OS4 |
 | --- | --- | --- |
@@ -19,7 +30,9 @@ Use a navigation bar for peer destinations, a tab row for categories within a sc
 | Single choice with short labels | `OverlayDropdownPreference` | `GlassDropdownPreference` includes the trigger row. Pass the [menu backdrop](#sampling). |
 | Choices with descriptions, icons or groups | `OverlayDropdownPreference` or `OverlaySpinnerPreference` with `entry` or `entries` | [GlassDropdownPreference](preferences.md#dropdown) also supports `entry` and `entries`. Use `GlassDialog` or `GlassBottomSheet` for separate confirmation or a custom layout. |
 | Menus and nested actions | Choose a menu that fits the anchor, such as `OverlayDropdownMenu`. | Check the `BoxScope` options `GlassIconDropdownMenu`, `GlassPopup`, `GlassDropdownPopup`, `GlassTransformPopup` and `GlassSecondaryPopup`. Choose based on the anchor and content. |
-| Search | `SearchBar` and a results list | [GlassSearchOverlay](overlays.md#search) and a results list. Pass `queryState` to populate the query externally. |
+| [Page search](overlays.md#search) | `SearchBar` with `InputField` and a results list | `GlassSearchOverlay` with a results list. Pass `queryState` to fill the query externally. |
+| Filter the current list | `InputField` above the list | Keep `InputField` and the current list in place. |
+| Edit data | `TextField` | `TextField` on a plain surface or `GlassTextField` inside a glass overlay |
 | Dialogs and bottom sheets | `OverlayDialog`, `OverlayBottomSheet` | `GlassDialog` and `GlassBottomSheet` use the outermost `Scaffold`'s overlay host by default. [Give each separate window its own host](optional.md#window). |
 | Cards, input and [actions](overlays.md#dialogs) in overlays | `Card`, `TextField`, `Button` / `TextButton`, and `IconButton` for sheet headers and tool icons | `GlassCard`, `GlassTextField`, `GlassDialogButton` with `Text`, and `GlassIconButton` for sheet headers and tool icons |
 
@@ -36,6 +49,8 @@ Start with a [single-style starter](setup.md). Keep one [Settings.kt](../assets/
 The caller owns the style (`SettingsStyle.OS3` or `SettingsStyle.OS4`), app data and navigation stack. The screen host retains the current tab, scroll state and draft name. Bars, overlays and backdrops are recreated when the style changes.
 
 ### Navigation and contextual actions
+
+In selection mode, show the selected count and a clear exit action. Tapping a row changes its selection. For an irreversible batch action, confirm the action and the number of affected items. On exit, restore the original tab and browsing position.
 
 [GlassSelectionBars](../assets/examples/GlassNavigation.kt) shows how two bars share a backdrop of the main content. See [bar layout](layout.md#bottom-bar) for bottom spacing and width limits.
 

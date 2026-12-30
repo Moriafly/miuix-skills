@@ -39,7 +39,9 @@ internal class TabNavigation(
     val selectedPage: Int get() = tapped ?: state.currentPage
 
     fun select(index: Int, animate: Boolean = true) {
-        if (index == selectedPage) return
+        // A fling can still be heading away from the highlighted tab.
+        if (index == tapped) return
+        if (!state.isScrollInProgress && index == selectedPage) return
         motion?.cancel()
         tapped = index
         val job = scope.launch {

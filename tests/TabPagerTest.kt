@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -125,6 +126,37 @@ class TabPagerTest {
             onNodeWithText("Archive").performClick()
             archive.assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun tappingTheHighlightedTabReversesAnOutgoingFling() = runComposeUiTest {
+        setContent {
+            SettingsTheme(Settings()) {
+                TabPagerHost(
+                    inbox = listOf("Inbox message"),
+                    archive = listOf("Archived message"),
+                    modifier = Modifier.size(360.dp, 480.dp).testTag("mail")
+                )
+            }
+        }
+        val inbox = onNodeWithText("Inbox message")
+        val start = inbox.getUnclippedBoundsInRoot().left
+        fun flick() = onNodeWithTag("mail").performTouchInput {
+            swipe(Offset(width * .85f, centerY), Offset(width * .6f, centerY), 112)
+        }
+
+        mainClock.autoAdvance = false
+        flick()
+        mainClock.advanceTimeBy(32)
+        val distance = start - inbox.getUnclippedBoundsInRoot().left
+        assertTrue(distance > 0.dp && distance < 180.dp)
+        onNodeWithText("Inbox").performSemanticsAction(SemanticsActions.OnClick)
+        mainClock.autoAdvance = true
+        assertEquals(start, inbox.assertIsDisplayed().getUnclippedBoundsInRoot().left)
+
+        // Without the tap, the same short, fast swipe must reach the other page.
+        flick()
+        onNodeWithText("Archived message").assertIsDisplayed()
     }
 
     @Test

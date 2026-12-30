@@ -375,6 +375,14 @@ class SettingsTest {
         field.assertDoesNotExist()
         row.assertIsFocused().assertTextContains("Robin")
         runOnIdle { assertEquals("Robin", value.name) }
+
+        // Paging without clicking the bar must retire the old row's keyboard focus.
+        onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.PageRight))
+            .performSemanticsAction(SemanticsActions.PageRight) { assertTrue(it()) }
+        onNodeWithText("Appearance").assertIsDisplayed()
+        onRoot().performKeyInput { pressKey(Key.Enter) }
+        field.assertDoesNotExist()
+        onNodeWithText("Appearance").assertIsDisplayed()
     }
 
     @Test

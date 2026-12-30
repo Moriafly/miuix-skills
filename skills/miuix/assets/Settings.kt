@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -41,9 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -334,12 +337,19 @@ internal fun SettingsPage.SettingsScaffold(
         ) { index ->
             val current = if (index == 0) profile else appearance
             val active = index == navigation.state.settledPage
+            val focusManager = LocalFocusManager.current
+            var hasFocus by remember { mutableStateOf(false) }
+            // A preloaded page stays mounted. Release only focus still inside the outgoing page.
+            LaunchedEffect(active) {
+                if (!active && hasFocus) focusManager.clearFocus()
+            }
             val body = rememberBodySource(blurActive)
             val bar = current.scroll.state
             val onOverscroll: (Float) -> Unit = remember(bar) { { bar.overscrollOffset = it } }
             Scaffold(
                 modifier = Modifier
                     .focusProperties { onEnter = { if (!active) cancelFocusChange() } }
+                    .onFocusChanged { hasFocus = it.hasFocus }
                     .focusGroup()
                     .then(if (active) Modifier else Modifier.clearAndSetSemantics { }),
                 containerColor = Color.Transparent,

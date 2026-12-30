@@ -34,9 +34,9 @@ Choose controls by the outcome of each action. For standard settings, prefer [Pr
 | Filter the current list | `InputField` above the list | Keep `InputField` and the current list in place. |
 | Edit data | `TextField` | `TextField` on a plain surface or `GlassTextField` inside a glass overlay |
 | Dialogs and bottom sheets | `OverlayDialog`, `OverlayBottomSheet` | `GlassDialog` and `GlassBottomSheet` use the outermost `Scaffold`'s overlay host by default. [Give each separate window its own host](optional.md#window). |
-| Cards, input and [actions](overlays.md#dialogs) in overlays | `Card`, `TextField`, `Button` / `TextButton`, and `IconButton` for sheet headers and tool icons | `GlassCard`, `GlassTextField`, `GlassDialogButton` with `Text`, and `GlassIconButton` for sheet headers and tool icons |
+| Cards, input and [actions](overlays.md#dialogs) in dialogs and bottom sheets | `Card`, `TextField`, `Button` / `TextButton`, and `IconButton` for sheet headers and tool icons | `GlassCard`, `GlassTextField`, `GlassDialogButton` with `Text`, and `GlassIconButton` for sheet headers and tool icons |
 
-For settings, prefer opaque [grouped cards](groups.md#search) for both browsing and search results. With blur active, the input and cancel button in `GlassSearchOverlay` can sample these cards as they scroll underneath. For continuous lists such as files or contacts, choose the layout by content density and the app’s conventions.
+Choose cards by the surface they sit on. For settings pages and search results, prefer opaque [grouped cards](groups.md#search). With blur active, the input and cancel button in `GlassSearchOverlay` can sample these cards as they scroll underneath. Use `GlassCard` for groups inside glass dialogs and bottom sheets. For continuous lists such as files or contacts, follow the app’s conventions and consider content density.
 
 **Generating a single style:** [OS3](../assets/os3/SettingsShell.kt) records the main content only for [plain bar blur](blur.md). [OS4](../assets/os4/SettingsShell.kt) records the layers listed below. Both use [Settings.kt](../assets/Settings.kt).
 

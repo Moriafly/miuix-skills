@@ -299,9 +299,8 @@ private fun SearchResults(
             }
         }
         LaunchedEffect(query) {
-            if (resultList.firstVisibleItemIndex != 0 || resultList.firstVisibleItemScrollOffset != 0) {
-                resultList.scrollToItem(0)
-            }
+            // A broader query can insert a group before the previous first heading.
+            resultList.requestScrollToItem(0)
         }
 
         LazyColumn(

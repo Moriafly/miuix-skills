@@ -42,7 +42,9 @@ Column(
 <a id="search"></a>
 ## Filter a settings group
 
-When [searching settings](overlays.md#search), keep the original group and row order. Pass each group’s matching rows to `settingsGroup`. It places `SmallTitle` above the card, rounds the outer corners of the remaining rows and omits empty groups, including their headings and spacing. For example, if only the two middle rows match, they become the first and last segments. A single match gets all four corners.
+For [settings search](overlays.md#search), prefer the original group and row order. Follow any product-specific ordering, such as ranking by relevance. Choose whole or joined cards as you would on the browsing page.
+
+The example passes each group’s matches to `settingsGroup`. It places `SmallTitle` above each card and omits empty groups along with their headings and spacing. If only the two middle rows match, they become the first and last segments. A single match gets four rounded corners.
 
 ## Join segments first, then fill seams as needed
 
@@ -55,7 +57,7 @@ Determine the first and last rows from the entire sorted, filtered group. The vi
 | Each middle row | 0.dp | 0.dp | 2px down |
 | Last row | 0.dp | 16.dp | None |
 
-Put [GroupedSettings.kt](../assets/examples/GroupedSettings.kt) in the same package as the page. In `LazyColumn`, call `settingsGroup(group, title, rows, id, row)` with a localized title and sorted, filtered rows. Use a stable `group` ID unique across the list, not the localized `title`. Each `id` must be stable and unique within its group. The key encodes the length of `group`, so both IDs can contain colons.
+Place [GroupedSettings.kt](../assets/examples/GroupedSettings.kt) in the same module and package as the page. In `LazyColumn`, call `settingsGroup(group, title, rows, id, row)` with a localized title and sorted, filtered rows. Use a stable `group` ID unique across the list, not the localized `title`. Each `id` must be stable and unique within its group. The key encodes the length of `group`, so both IDs can contain colons.
 
 - **Row content:** The segment surface already supplies the card background. For both styles, prefer [built-in preference rows](preferences.md#rows) such as `SwitchPreference`, `SliderPreference` and `CheckboxPreference`. Use a stable domain ID as the `key` and set `contentType` by reusable layout. Add placement animations as needed for rows that change order.
 - **Why 2px:** When RenderNode downsamples at `0.5×`, it anti-aliases each segment’s edges independently. The background can show through at the seam. Where two opaque segments of the same color meet along a straight bottom edge, draw from `2px` inside the edge to `2px` outside it. Use physical pixels without changing the layout or hit area. Skip zero-height segments, rounded bottom edges, last segments and translucent `GlassCard` surfaces. Overlapping translucent layers darken the seam.

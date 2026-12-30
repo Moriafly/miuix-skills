@@ -237,6 +237,68 @@ class GlassSearchTest {
     }
 
     @Test
+    fun broadeningTheQueryShowsTheNewFirstGroupEvenWhenAlreadyAtTheTop() = runComposeUiTest {
+        val groups = listOf(
+            SearchGroup("display", "Display", listOf(SearchItem("dark", "Dark mode"))),
+            SearchGroup(
+                id = "battery",
+                title = "Battery",
+                rows = List(40) { SearchItem("power-$it", "Saving mode $it") }
+            )
+        )
+        setContent {
+            SettingsTheme(Settings()) {
+                GlassSearch(groups, blurActive = false, onResult = { error("Unexpected result: $it") })
+            }
+        }
+        onNodeWithContentDescription("Search settings").performClick()
+        val input = onNode(hasSetTextAction())
+        input.performTextReplacement("saving mode")
+        val top = onNodeWithText("Battery").assertIsDisplayed().getUnclippedBoundsInRoot().top
+        onNodeWithText("Display").assertDoesNotExist()
+
+        input.performTextReplacement("mode")
+        assertEquals(top, onNodeWithText("Display").assertIsDisplayed().getUnclippedBoundsInRoot().top)
+        onNodeWithText("Dark mode").assertIsDisplayed()
+        input.assertIsFocused()
+    }
+
+    @Test
+    fun refreshingGroupsKeepsTheQueryAndRoutesTheMovedRowById() = runComposeUiTest {
+        val quiet = SearchItem("quiet", "Quiet mode")
+        val display = SearchGroup("display", "Display", listOf(SearchItem("dark", "Dark mode"), quiet))
+        val sound = SearchGroup("sound", "Sound", listOf(SearchItem("ring", "Ringtone")))
+        var groups by mutableStateOf(listOf(display, sound))
+        var selected: String? = null
+        setContent {
+            SettingsTheme(Settings()) {
+                GlassSearch(groups, blurActive = false, onResult = { selected = it })
+            }
+        }
+        onNodeWithContentDescription("Search settings").performClick()
+        val input = onNode(hasSetTextAction())
+        input.performTextReplacement("mode")
+        onNodeWithText("Display").assertIsDisplayed()
+        onNodeWithText("Dark mode").assertIsDisplayed()
+        onNodeWithText("Quiet mode").assertIsDisplayed()
+        onNodeWithText("Sound").assertDoesNotExist()
+
+        runOnIdle {
+            groups = listOf(
+                display.copy(rows = emptyList()),
+                sound.copy(rows = listOf(quiet, SearchItem("silent", "Silent mode")))
+            )
+        }
+        input.assertIsFocused().assertTextContains("mode")
+        onNodeWithText("Display").assertDoesNotExist()
+        onNodeWithText("Dark mode").assertDoesNotExist()
+        onNodeWithText("Sound").assertIsDisplayed()
+        onNodeWithText("Silent mode").assertIsDisplayed()
+        onNodeWithText("Quiet mode").performClick()
+        runOnIdle { assertEquals("quiet", selected) }
+    }
+
+    @Test
     fun browsingAndResultsKeepIndependentPositionsUntilTheQueryChanges() = runComposeUiTest {
         val groups = listOf(options(100))
         var blur by mutableStateOf(false)

@@ -36,9 +36,9 @@ OS3 和 OS4 是两种应用样式，共用 `MiuixTheme`。以下包名都以 `to
 | 筛选当前列表 | 列表上方常驻 `InputField` | 同样保留 `InputField` 和原列表 |
 | 编辑业务数据 | `TextField` | 普通表面用 `TextField`，玻璃弹层内用 `GlassTextField` |
 | 对话框、底部面板 | `OverlayDialog`、`OverlayBottomSheet` | `GlassDialog`、`GlassBottomSheet`，默认用最外层 `Scaffold` 的弹层宿主。[独立窗口各建宿主](optional.md#window) |
-| 弹层内的卡片、输入和[操作](overlays.md#dialogs) | `Card`、`TextField`、`Button` / `TextButton`，面板头部和工具图标用 `IconButton` | `GlassCard`、`GlassTextField`、`GlassDialogButton` + `Text`，面板头部和工具图标用 `GlassIconButton` |
+| 对话框和底部面板内的卡片、输入和[操作](overlays.md#dialogs) | `Card`、`TextField`、`Button` / `TextButton`，面板头部和工具图标用 `IconButton` | `GlassCard`、`GlassTextField`、`GlassDialogButton` + `Text`，面板头部和工具图标用 `GlassIconButton` |
 
-设置页的浏览内容和搜索结果都优先用不透明的[分组卡片](groups.md#search)。模糊生效时，`GlassSearchOverlay` 的输入框和取消按钮可采样滚入下方的卡片。文件、联系人等连续列表按内容密度和应用惯例选择布局。
+根据卡片所在的表面选择材质。设置页正文和搜索结果优先用不透明的[分组卡片](groups.md#search)。模糊生效时，`GlassSearchOverlay` 的输入框和取消按钮可采样滚入下方的卡片。玻璃对话框和底部面板内的分组用 `GlassCard`。文件、联系人等连续列表按应用惯例和内容密度选择布局。
 
 **生成单套样式**：[OS3](../../../skills/miuix/assets/os3/SettingsShell.kt) 只为[普通栏模糊](blur.md)录制正文；[OS4](../../../skills/miuix/assets/os4/SettingsShell.kt) 按下表分层录制。两者共用 [Settings.kt](../../../skills/miuix/assets/Settings.kt)。
 

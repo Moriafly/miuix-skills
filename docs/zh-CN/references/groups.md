@@ -44,7 +44,9 @@ Column(
 <a id="search"></a>
 ## 筛选设置分组
 
-[搜索设置](overlays.md#search)时，保留原有分组和组内顺序。将每组的匹配行传给 `settingsGroup`。它在卡片上方放置 `SmallTitle`，按筛选后的行确定外圆角，空组连同标题和间距一起移除。例如，只剩中间两行时，它们分别成为首段和末段；只剩一行时，四角均为圆角。
+[搜索设置](overlays.md#search)时，优先保留分组顺序和组内顺序。产品另有要求时，采用指定的排序方式，例如按相关性排序。整卡与拼接卡片沿用浏览页的选型原则。
+
+示例将每组的匹配行传给 `settingsGroup`。组名用 `SmallTitle`，放在卡片上方。空组连同标题和间距一起移除。仅匹配中间两行时，两行分别成为首段和末段。单行匹配时保留四个圆角。
 
 ## 先保证拼接连续，再按需补色
 
@@ -57,7 +59,7 @@ Column(
 | 中间每行 | 0.dp | 0.dp | 向下 2px |
 | 末行 | 0.dp | 16.dp | 无 |
 
-将 [GroupedSettings.kt](../../../skills/miuix/assets/examples/GroupedSettings.kt) 放进页面同包。在 `LazyColumn` 里调用 `settingsGroup(group, title, rows, id, row)`，传入本地化标题和已排序、筛选的行。`group` 用全列表唯一的稳定 ID，不用本地化的 `title`。每行的 `id` 在组内稳定且唯一。行键包含 `group` 的长度，因此两种 ID 都可包含冒号。
+将 [GroupedSettings.kt](../../../skills/miuix/assets/examples/GroupedSettings.kt) 与页面放在同一模块、同一包下。在 `LazyColumn` 里调用 `settingsGroup(group, title, rows, id, row)`，传入本地化标题和已排序、筛选的行。`group` 用全列表唯一的稳定 ID，不用本地化的 `title`。每行的 `id` 在组内稳定且唯一。行键包含 `group` 的长度，因此两种 ID 都可包含冒号。
 
 - **行内容**：分段表面已提供卡片背景。两种样式都优先放入 `SwitchPreference`、`SliderPreference`、`CheckboxPreference` 等[现成设置行](preferences.md#rows)。用稳定业务 ID 作 `key`，按可复用布局设置 `contentType`。位移动画按需用于会重排的行。
 - **为什么是 2px**：RenderNode 在 `0.5×` 降采样时，每段边缘独立抗锯齿，接缝可能透出底色。沿同色、不透明的直底边，从内侧 `2px` 画到外侧 `2px`。这里用物理像素，布局和点击范围保持原样。跳过零高段、圆底、末段和半透明 `GlassCard`，半透明层重叠会变深。
